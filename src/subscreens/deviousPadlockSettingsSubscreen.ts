@@ -331,10 +331,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 y: 210,
                                 width: 90,
                                 height: 90,
-                                tooltip: {
+                                tooltip: [{
                                     text: getText("tooltips.export_profile"),
-                                    position: "left"
-                                },
+                                }],
                                 onClick: async () => {
                                     const result = await dialogsManager.prompt({
                                         message: getText("dialogs.name_of_profile")

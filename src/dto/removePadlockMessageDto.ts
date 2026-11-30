@@ -1,14 +1,10 @@
-import { IsString } from "zois-core/validation";
-import { ValidateWith } from "./decorators";
+import { IsAssetGroupItemName, IsString } from "zois-core/validation";
 
 export class RemovePadlockMessageDto {
     @IsString()
     combination!: string;
 
     @IsString()
-    @ValidateWith((obj) => {
-        const g = AssetGroupGet("Female3DCG", obj.groupName);
-        return !!g && g.IsItem();
-    })
+    @IsAssetGroupItemName()
     groupName!: AssetGroupItemName;
 }

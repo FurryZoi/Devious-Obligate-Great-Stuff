@@ -1,6 +1,6 @@
 import { ModStorage, modStorage, SavedItem, syncStorage } from "./storage";
 import { colorsEqual, getNickname, getPlayer, waitFor } from "zois-core";
-import { hookFunction, HookPriority } from "zois-core/mod-sdk";
+import { hookFunction, HookPriority } from "zois-core/patching";
 import { messagesManager } from "zois-core/messaging";
 import { getCurrentSubscreen, setSubscreen } from "zois-core/ui";
 import deviousPadlockImage from "images/devious-padlock.png";

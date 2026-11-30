@@ -1,5 +1,5 @@
 import { MOD_DATA } from "zois-core";
-import { hookFunction, HookPriority } from "zois-core/mod-sdk";
+import { hookFunction, HookPriority } from "zois-core/patching";
 import { modStorage, syncStorage } from "./storage";
 import { deviousPadlock, getPadlocksAmount, isDeviousLock } from "./deviousPadlock";
 

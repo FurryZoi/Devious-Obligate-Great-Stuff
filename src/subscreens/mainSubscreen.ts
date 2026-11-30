@@ -5,10 +5,11 @@ import { syncStorage } from "modules/storage";
 import { MOD_DATA } from "zois-core";
 import { StyleModule, TypeModule } from "zois-core/shard-modules";
 import { ProfilesSubscreen } from "./profilesSubscreen";
-import { Bug, Code2, createElement, GitPullRequest, PenSquare } from "lucide";
+import { Bug, Code2, createElement, GitPullRequest, Languages, PenSquare } from "lucide";
 import { getText } from "zois-core/localization";
 import { GITHUB_REPO_URL } from "src/constants";
 import { showChangelogModal } from "zois-core/changelogs";
+import { LocalizationSubscreen } from "zois-core/subscreens/localization";
 
 export class MainSubscreen extends BaseSubscreen {
     public get name(): string {
@@ -29,6 +30,7 @@ export class MainSubscreen extends BaseSubscreen {
                 padding: 2,
                 height: 90,
                 icon: s.buttonIcon,
+                variant: "playful",
                 modules: {
                     text: [
                         new StyleModule({
@@ -65,10 +67,9 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: createElement(Bug),
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.report_bug_or_suggest_feature"),
-                position: "left"
-            },
+            }],
             href: GITHUB_REPO_URL + "/issues",
             modules: {
                 base: [
@@ -86,10 +87,9 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: createElement(Code2),
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.view_source_code_on_github"),
-                position: "left"
-            },
+            }],
             href: GITHUB_REPO_URL,
             modules: {
                 base: [
@@ -107,17 +107,28 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: createElement(PenSquare),
-            variant: "filled",
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.view_changelog"),
-                position: "left"
-            },
+            }],
             onClick: showChangelogModal
+        });
+
+        this.createButton({
+            x: 80,
+            y: 500,
+            width: 90,
+            height: 90,
+            anchor: "bottom-right",
+            icon: createElement(Languages),
+            variant: "filled",
+            tooltip: [{
+                text: getText("tooltips.open_localization_settings"),
+            }],
+            onClick: () => this.setSubscreen(new LocalizationSubscreen())
         });
     }
 
-    public exit(): void {
-        super.exit();
+    public onExit(): void {
         syncStorage();
         this.setSubscreen(null);
         PreferenceSubscreenExtensionsClear();

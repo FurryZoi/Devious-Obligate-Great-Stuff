@@ -1,6 +1,5 @@
 import { BasePadlock, DeviousPadlockUpdateData, KeyHolderMinimumRole } from "src/modules/deviousPadlock";
-import { IsArray, IsBoolean, isEnum, IsIn, IsNumber, IsOptional, IsString, Matches, Type, ValidateNested, } from "zois-core/validation";
-import { ValidateWith } from "./decorators";
+import { IsArray, IsBoolean, isEnum, IsIn, IsNumber, IsOptional, IsString, Matches, Type, ValidateNested, ValidateWith, } from "zois-core/validation";
 
 class CombinationToLockDto {
     @IsIn(["PIN-Code", "password"])

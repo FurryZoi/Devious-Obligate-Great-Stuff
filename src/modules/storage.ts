@@ -1,6 +1,6 @@
 import { MOD_DATA } from "zois-core";
 import { messagesManager } from "zois-core/messaging";
-import { hookFunction, HookPriority } from "zois-core/mod-sdk";
+import { hookFunction, HookPriority } from "zois-core/patching";
 import { RemoteConnectMinimumRole } from "./remoteControl";
 import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock, DeviousPadlockSettings } from "./deviousPadlock";
 import { logger } from "zois-core/logging";

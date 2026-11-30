@@ -106,10 +106,4 @@ export class ProfilesSubscreen extends BaseSubscreen {
             });
         });
     }
-
-    public exit(): void {
-        super.exit?.();
-        this.setSubscreen(new MainSubscreen());
-        syncStorage();
-    }
 }
