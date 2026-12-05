@@ -10,13 +10,132 @@ import { getText } from "zois-core/localization";
 import { GITHUB_REPO_URL } from "src/constants";
 import { showChangelogModal } from "zois-core/changelogs";
 import { LocalizationSubscreen } from "zois-core/subscreens/localization";
+import { hookFunction, HookPriority } from "zois-core/patching";
+import { logger } from "zois-core/logging";
+
+
+interface SavedPreview {
+    appearance: AppearanceBundle
+    score: number
+}
 
 export class MainSubscreen extends BaseSubscreen {
     public get name(): string {
         return "Devious Obligate Good Stuff";
     }
 
-    public onLoad(): void {
+    public static canvasPreview: Character | null = null;
+    private static previewLocalStorageKey: string | null = null;
+
+    public static initCanvasPreview(): void {
+        this.previewLocalStorageKey = "dogs_main_subscreen_preview_" + Player.MemberNumber.toString();
+
+        const createPreview = (bundle: AppearanceBundle, drawExpressions = true): Character => {
+            const preview = CharacterCreate(
+                Player.AssetFamily,
+                CharacterType.NPC,
+                "DOGSMainSubscreenPreview"
+            );
+
+            preview.Appearance = bundle
+                .map(item => ServerBundledItemToAppearanceItem(preview.AssetFamily, item))
+                .filter((item): item is Item => item !== null);
+
+            if (drawExpressions) {
+                if (!InventoryGet(preview, "Emoticon")) {
+                    InventoryWear(preview, "Emoticon", "Emoticon");
+                }
+
+                CharacterSetFacialExpression(preview, "Eyes", "HeartPink");
+                CharacterSetFacialExpression(preview, "Emoticon", "Hearts");
+            }
+
+            CharacterRefresh(preview, false, false);
+            this.canvasPreview = preview;
+            return preview;
+        };
+
+        const getBondageScore = (): number => {
+            let score = 0;
+
+            for (const item of Player.Appearance) {
+                if (item.Asset.IsRestraint) score++;
+                if (item.Craft) score += 2;
+            }
+
+            if (Player.IsGagged()) score += 5;
+            if (Player.IsBlind()) score += 5;
+            if (!Player.CanInteract()) score += 8;
+
+            return score;
+        };
+
+        const loadSavedPreview = (): SavedPreview | null => {
+            const compressed = localStorage.getItem(this.previewLocalStorageKey!);
+            if (!compressed) return null;
+
+            try {
+                const json = LZString.decompressFromBase64(compressed);
+                if (!json) return null;
+
+                return JSON.parse(json);
+            } catch {
+                return null;
+            }
+        };
+
+        const saved = loadSavedPreview();
+
+        if (saved) {
+            createPreview(saved.appearance);
+        }
+
+        const update = (): void => {
+            const score = getBondageScore();
+            const savedScore = loadSavedPreview()?.score ?? 0;
+            const savedAppearance = loadSavedPreview()?.appearance;
+            const appearance = ServerAppearanceBundle(Player.Appearance);
+
+            if (savedScore === 0 && score === 0) {
+                createPreview(appearance, false);
+                return;
+            }
+
+            if (score > savedScore) {
+                localStorage.setItem(
+                    this.previewLocalStorageKey!,
+                    LZString.compressToBase64(JSON.stringify({
+                        appearance,
+                        score
+                    }))
+                );
+                createPreview(appearance);
+            } else {
+                if (savedAppearance === undefined) {
+                    createPreview(appearance, false);
+                } else {
+                    createPreview(savedAppearance);
+                }
+            }
+        };
+
+        update();
+
+        hookFunction("CharacterRefresh", HookPriority.OBSERVE, (args, next) => {
+            const result = next(args);
+            if (args[0] === Player) {
+                update();
+            }
+            return result;
+        });
+
+        hookFunction("DrawArousalMeter", HookPriority.OVERRIDE_BEHAVIOR, (args, next) => {
+            if (args[0] === MainSubscreen.canvasPreview) return;
+            return next(args);
+        });
+    }
+
+    protected onLoad(): void {
         [
             new DeviousPadlockSubscreen(),
             new ProfilesSubscreen(),
@@ -128,7 +247,13 @@ export class MainSubscreen extends BaseSubscreen {
         });
     }
 
-    public onExit(): void {
+    protected onRun(): void {
+        const preview = MainSubscreen.canvasPreview;
+        if (!preview) return;
+        DrawCharacter(preview, 1150, 60, 0.9);
+    }
+
+    protected onExit(): void {
         syncStorage();
         this.setSubscreen(null);
         PreferenceSubscreenExtensionsClear();

@@ -26,12 +26,10 @@
     "lodash-es": "^4.18.1",
     "lucide": "^1.29.0",
     "reflect-metadata": "^0.2.2",
-    "zois-core": "^3.0.0"
+    "zois-core": "^3.0.1"
   },
   "pnpm": {
-    "overrides": {
-      "zois-core": "link:../../../.local/share/pnpm/global/5/node_modules/zois-core"
-    },
+    "overrides": {},
     "onlyBuiltDependencies": [
       "esbuild"
     ]
