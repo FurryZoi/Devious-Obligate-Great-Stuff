@@ -1,6 +1,6 @@
 import "reflect-metadata";
 import { initStorage, modStorage, syncStorage } from "modules/storage";
-import { loadRemoteControl } from "modules/remoteControl";
+import { RemorphModule } from "src/modules/remorph";
 import { loadSettingsMenu } from "modules/settingsMenu";
 import { loadDeviousPadlock } from "modules/deviousPadlock";
 import { isVersionNewer, bootstrap, ModData, waitFor, MOD_DATA } from "zois-core";
@@ -9,7 +9,7 @@ import { messagesManager } from "zois-core/messaging";
 import { version } from "../package.json";
 import { DeviousPadlockSubscreen } from "./subscreens/deviousPadlockSubscreen";
 import { MainSubscreen } from "subscreens/mainSubscreen";
-import { RemoteControlSubscreen } from "subscreens/remoteControlSubscreen";
+import { RemorphSubscreen } from "src/subscreens/remorphSubscreen";
 import { ProfilesSubscreen } from "subscreens/profilesSubscreen";
 import { GITHUB_REPO_URL } from "./constants";
 import { loadDialogs } from "modules/dialogs";
@@ -30,7 +30,10 @@ bootstrap({
         DeviousPadlockSubscreen,
         ProfilesSubscreen,
         MainSubscreen,
-        RemoteControlSubscreen
+        RemorphSubscreen
+    },
+    modules: {
+        RemorphModule
     },
     localization: {
         locales: {
@@ -49,7 +52,6 @@ function initializeDOGS(): void {
     initStorage();
     loadSettingsMenu();
     loadDialogs();
-    loadRemoteControl();
     // Disable padlock module until I completely fix it
     // void loadDeviousPadlock();
     logger.log(`Ready! v${version}`);

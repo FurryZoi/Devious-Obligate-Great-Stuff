@@ -18,12 +18,12 @@
     "strict": true,
     "experimentalDecorators": true,
     "paths": {
-      "src/*": ["./src/*"],
-      "dto/*": ["./src/dto/*"],
+      "dto/*": ["./src/dtos/*"],
       "images/*": ["./src/images/*"],
       "modules/*": ["./src/modules/*"],
       "subscreens/*": ["./src/subscreens/*"],
       "types/*": ["./src/types/*"],
+      "src/*": ["./src/*"],
     }
   },
 }

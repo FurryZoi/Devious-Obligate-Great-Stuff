@@ -29,7 +29,9 @@
     "zois-core": "^3.0.0"
   },
   "pnpm": {
-    "overrides": {},
+    "overrides": {
+      "zois-core": "link:../../../.local/share/pnpm/global/5/node_modules/zois-core"
+    },
     "onlyBuiltDependencies": [
       "esbuild"
     ]

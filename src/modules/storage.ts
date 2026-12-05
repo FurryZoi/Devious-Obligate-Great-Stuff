@@ -1,7 +1,7 @@
 import { MOD_DATA } from "zois-core";
 import { messagesManager } from "zois-core/messaging";
 import { hookFunction, HookPriority } from "zois-core/patching";
-import { RemoteConnectMinimumRole } from "./remoteControl";
+import { AllowedActions, RemoteConnectMinimumRole } from "./remorph";
 import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock, DeviousPadlockSettings } from "./deviousPadlock";
 import { logger } from "zois-core/logging";
 
@@ -34,6 +34,7 @@ export interface ModStorage {
         state?: boolean
         notifyOthers?: boolean
         connectMinimumRole?: RemoteConnectMinimumRole
+        allowedActions?: Partial<AllowedActions>
     },
     deviousPadlock: {
         state?: boolean

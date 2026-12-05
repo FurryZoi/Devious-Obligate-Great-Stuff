@@ -8,11 +8,11 @@ import { getNickname } from "zois-core";
 import { smartGetItemName } from "zois-core/wardrobe";
 import { StyleModule } from "zois-core/shard-modules";
 import { cloneDeep } from "lodash-es";
-import { SyncPadlockMessageDto } from "dto/syncPadlockMessageDto";
+import { SyncPadlockMessageDto } from "src/dtos/syncPadlockMessageDto";
 import { logger } from "zois-core/logging";
 import { getText } from "zois-core/localization";
-import { RemovePadlockMessageDto } from "src/dto/removePadlockMessageDto";
-import { UpdatePadlockMessageDto } from "src/dto/updatePadlockMessageDto";
+import { RemovePadlockMessageDto } from "src/dtos/removePadlockMessageDto";
+import { UpdatePadlockMessageDto } from "src/dtos/updatePadlockMessageDto";
 
 interface InspectPadlock {
     mode: "inspect-padlock"

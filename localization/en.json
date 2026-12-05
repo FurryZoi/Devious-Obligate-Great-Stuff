@@ -5,20 +5,36 @@
         "profile_saved": "Profile saved",
         "combination_reset": "Combination has been reset",
         "timer_reset": "Timer has been reset",
-        "profile_applied": "Profile applied to selected locks"
+        "profile_applied": "Profile applied to selected locks",
+        "remorph_connection": "Remorph Connection",
+        "established_connection_via_remorph": "$memberName ($memberNumber) established connection via remorph",
+        "remorph_connection_closed": "Remorph connection closed",
+        "updating_appearance": "Updating appearance...",
+        "changes_applied": "Changes applied",
+        "changes_not_applied": "Changes not applied",
+        "failed_import_outfit": "Failed to import outfit",
+        "connecting": "Connecting...",
+        "connection_not_established": "Connection not established",
+        "no_response_received_from_target": "No response was received from the target player"
     },
     "dialogs": {
         "confirm_config_deleting": "Are you sure you want to delete this config?",
         "name_of_profile": "Name of profile",
         "confirm_profile_overwriting": "Profile with this name already exists. Do you want to overwrite it?",
-        "confirm_padlock_removing": "Are you sure you want to remove padlock?"
+        "confirm_padlock_removing": "Are you sure you want to remove padlock?",
+        "confirm_apply_changes": "Apply changes?",
+        "outfit_code": "Outfit code"
+    },
+    "chat": {
+        "changed_appearance_via_remorph": "<b>$memberName ($memberNumber)</b> changed your appearance via remorph."
     },
     "tooltips": {
         "report_bug_or_suggest_feature": "Report a bug or suggest a feature",
         "view_source_code_on_github": "View source code on GitHub",
         "export_profile": "Export padlock's config",
         "view_changelog": "View changelog",
-        "open_localization_settings": "Open localization settings"
+        "open_localization_settings": "Open localization settings",
+        "import_outfit_from_code": "Import outfit from code"
     },
     "common": {
         "devious_padlock": "Devious Padlock",
@@ -32,7 +48,13 @@
             "owner": "Owner"
         },
         "save": "Save",
-        "reset": "Reset"
+        "reset": "Reset",
+        "disconnect": "Disconnect",
+        "nothing": "Nothing",
+        "added": "Added",
+        "modified": "Modified",
+        "removed": "Removed",
+        "member_number": "Member number"
     },
     "settings": {
         "enabled": "Enabled",
@@ -45,11 +67,30 @@
             "name": "Profiles",
             "profiles_empty": "No profiles yet."
         },
-        "remote_control": {
-            "name": "Remote Control",
+        "remorph": {
+            "name": "Remorph",
             "notify_others": "Notify others",
-            "minimum_role_to_connect_remotely": "Minimum role to connect remotely",
-            "description": "Remote control lets allowed users to remotely change your appearance, now you don't need to be in the same room to change items of your friends. If remote control is disabled then no one can use it on you. Type \"/connect [member number]\" to connect remotely."
+            "allowed_actions": "Allowed actions",
+            "allowed_actions_list": {
+                "use_remotes": "Use remotes",
+                "change_items": "Change items",
+                "import_outfit_from_code": "Import outfit from code"
+            },
+            "minimum_role_allowed_to_connect": "Minimum role allowed to connect",
+            "guide": {
+                "about": {
+                    "name": "About",
+                    "description": "<b>Remorph (Remote Morph)</b> allows you to remotely interact with and modify another player's appearance. Once connected, you can manage their appearance using the available actions and permissions configured by the target player."
+                },
+                "connecting": {
+                    "name": "Connecting",
+                    "description": "To connect to another player, use the <b>/connect</b> command in the chat and specify their name.<br/>If you have the required permissions, Remorph will establish a connection and load the target player's appearance."
+                },
+                "editing": {
+                    "name": "Editing",
+                    "description": "Once connected, you can interact with the player's appearance just as you would with your own.<br/>Any changes you make will be applied to target player automatically after you leave this screen."
+                }
+            }
         },
         "devious_padlock_editor": {
             "base_padlocks": {

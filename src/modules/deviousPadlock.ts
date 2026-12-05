@@ -6,14 +6,13 @@ import { getCurrentSubscreen, setSubscreen } from "zois-core/ui";
 import deviousPadlockImage from "images/devious-padlock.png";
 import { cloneDeep, isEqual } from "lodash-es";
 import { DeviousPadlockSettingsSubscreen } from "subscreens/deviousPadlockSettingsSubscreen";
-import { remoteControlIsInteracting } from "./remoteControl";
 import { smartGetItemName } from "zois-core/wardrobe";
-import { SyncPadlockMessageDto } from "dto/syncPadlockMessageDto";
-import { UpdatePadlockMessageDto } from "dto/updatePadlockMessageDto";
+import { SyncPadlockMessageDto } from "src/dtos/syncPadlockMessageDto";
+import { UpdatePadlockMessageDto } from "src/dtos/updatePadlockMessageDto";
 import { CRAFTING_PARTIAL_KEYS, DEVIOUS_PADLOCK_COOLDOWN_TIME, DEVIOUS_PADLOCK_ITEM_PROPERTIES_TO_COMPARE, DEVIOUS_PADLOCK_MAX_TRIGGER_COUNT, DEVIOUS_PADLOCK_MINIMUM_FIRST_TRIGGER_INTERVAL, KNOWN_CHEAT_COMMANDS } from "src/constants";
 import { logger } from "zois-core/logging";
 import { getText } from "zois-core/localization";
-import { RemovePadlockMessageDto } from "src/dto/removePadlockMessageDto";
+import { RemovePadlockMessageDto } from "src/dtos/removePadlockMessageDto";
 
 export const deviousPadlock: AssetDefinition.Item = {
 	Effect: [],
@@ -1139,7 +1138,6 @@ export async function loadDeviousPadlock(): Promise<void> {
 	});
 
 	hookFunction("ChatRoomCharacterItemUpdate", HookPriority.OBSERVE, (args, next) => {
-		if (remoteControlIsInteracting) return;
 		const ret = next(args);
 		const [target, group] = args;
 		onAppearanceChange(Player, target);

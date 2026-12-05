@@ -1,6 +1,6 @@
 import { BaseSubscreen } from "zois-core/ui";
 import { DeviousPadlockSubscreen } from "./deviousPadlockSubscreen";
-import { RemoteControlSubscreen } from "./remoteControlSubscreen";
+import { RemorphSubscreen } from "./remorphSubscreen";
 import { syncStorage } from "modules/storage";
 import { MOD_DATA } from "zois-core";
 import { StyleModule, TypeModule } from "zois-core/shard-modules";
@@ -20,7 +20,7 @@ export class MainSubscreen extends BaseSubscreen {
         [
             new DeviousPadlockSubscreen(),
             new ProfilesSubscreen(),
-            new RemoteControlSubscreen()
+            new RemorphSubscreen()
         ].forEach((s, i) => {
             const btn = this.createButton({
                 text: s.buttonText,
