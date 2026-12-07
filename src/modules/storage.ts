@@ -1,9 +1,11 @@
-import { MOD_DATA } from "zois-core";
 import { messagesManager } from "zois-core/messaging";
-import { hookFunction, HookPriority } from "zois-core/patching";
+import { HookPriority } from "zois-core/patching";
 import { AllowedActions, RemoteConnectMinimumRole } from "./remorph";
 import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock, DeviousPadlockSettings } from "./deviousPadlock";
 import { logger } from "zois-core/logging";
+import { BaseModule, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
+import { version } from "src/../package.json";
+import { cloneDeep } from "lodash-es";
 
 
 export type SavedItem = {
@@ -30,13 +32,13 @@ export interface DeviousPadlockProfile {
 }
 
 export interface ModStorage {
-    remoteControl: {
+    remoteControl?: {
         state?: boolean
         notifyOthers?: boolean
         connectMinimumRole?: RemoteConnectMinimumRole
         allowedActions?: Partial<AllowedActions>
     },
-    deviousPadlock: {
+    deviousPadlock?: {
         state?: boolean
         putMinimumRole?: PutPadlockMinimumRole
         profiles?: DeviousPadlockProfile[]
@@ -47,14 +49,11 @@ export interface ModStorage {
         )[]
         itemGroups?: Partial<Record<AssetGroupItemName, DeviousPadlockSettings>>
     },
-    misc: {
-
-    }
     version: string
 }
 
 
-export let modStorage: ModStorage;
+export let modStorage: ModStorage = { version };
 
 const VALID_MINIMUM_ROLES = new Set<number>(
     Object.values(KeyHolderMinimumRole).filter((value): value is number => typeof value === "number")
@@ -113,55 +112,62 @@ function migrateLegacyPadlockConfig(config: Record<string, any>, withItemData = 
     }
 }
 
-export function initStorage(): void {
-    const defaults = {
-        remoteControl: {},
-        deviousPadlock: {},
-        misc: {},
-        version: MOD_DATA.version,
-    };
+@LoadingStrategy(ModuleLoadingStrategy.AFTER_LOGIN)
+export class StorageModule extends BaseModule {
+    private unloadCallbacks: (() => void)[] = [];
 
-    try {
-        if (typeof Player.ExtensionSettings.DOGS === "string") {
-            const data = LZString.decompressFromBase64(Player.ExtensionSettings.DOGS)
-            if (data) modStorage = JSON.parse(data);
+    public onLoad(context: ModuleContext): void {
+        try {
+            if (typeof Player.ExtensionSettings.DOGS === "string") {
+                const data = LZString.decompressFromBase64(Player.ExtensionSettings.DOGS)
+                if (data) {
+                    modStorage = JSON.parse(data);
+                    modStorage.version ??= version;
+                }
+            }
+        } catch (error) {
+            logger.error("Failed to load existing storage:", error);
         }
-    } catch (error) {
-        logger.error("Failed to initialize storage:", error);
-    } finally {
-        modStorage ??= defaults
-    }
 
-    for (const key in defaults) {
-        // @ts-expect-error Make sure we get defaults if the key ends up missing
-        modStorage[key] ??= defaults[key];
-    }
 
-    migrateModStorage();
-    messagesManager.sendPacket("syncStorage", {
-        storage: modStorage,
-    });
+        migrateModStorage();
 
-    messagesManager.onPacket("syncStorage", (data, sender) => {
-        if (!sender.DOGS) {
-            messagesManager.sendPacket("syncStorage", {
-                storage: modStorage
-            }, sender.MemberNumber);
-        }
-        sender.DOGS = data.storage;
-    });
+        this.unloadCallbacks.push(
+            messagesManager.onPacket("syncStorage", (data, sender) => {
+                if (!sender.DOGS) {
+                    messagesManager.sendPacket("syncStorage", {
+                        storage: modStorage
+                    }, sender.MemberNumber);
+                }
+                sender.DOGS = data.storage;
+            })
+        );
 
-    hookFunction("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
-        const ret = next(args);
         messagesManager.sendPacket("syncStorage", {
             storage: modStorage,
         });
-        return ret;
-    });
+
+        context.hookFunction("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
+            const ret = next(args);
+            messagesManager.sendPacket("syncStorage", {
+                storage: modStorage,
+            });
+            return ret;
+        });
+    }
+
+    public getStorage(): ModStorage {
+        return cloneDeep(modStorage);
+    }
+
+    public onUnload(): void {
+        this.unloadCallbacks.forEach((c) => c());
+        this.unloadCallbacks = [];
+    }
 }
 
 function migrateModStorage(): void {
-    if (typeof modStorage.deviousPadlock.itemGroups === "object") {
+    if (typeof modStorage.deviousPadlock?.itemGroups === "object") {
         Object.values(modStorage.deviousPadlock.itemGroups as object).forEach((d) => {
             if (d.item.Name) {
                 d.item.name = d.item.Name;
@@ -191,7 +197,7 @@ function migrateModStorage(): void {
             delete d.item.Group;
         });
     }
-    if (Array.isArray(modStorage.deviousPadlock.profiles)) {
+    if (Array.isArray(modStorage.deviousPadlock?.profiles)) {
         modStorage.deviousPadlock.profiles.forEach((profile) => {
             const legacyBlockedCommands = (profile as unknown as Record<string, unknown>).blockedCommands;
             if (Array.isArray(legacyBlockedCommands)) {
@@ -200,7 +206,7 @@ function migrateModStorage(): void {
             migrateLegacyPadlockConfig(profile as Record<string, any>);
         });
     }
-    if (Array.isArray(modStorage.deviousPadlock.synced)) {
+    if (Array.isArray(modStorage.deviousPadlock?.synced)) {
         modStorage.deviousPadlock.synced.forEach((config) => {
             const legacyBlockedCommands = (config as Record<string, unknown>).blockedCommands;
             if (Array.isArray(legacyBlockedCommands)) {
@@ -211,14 +217,14 @@ function migrateModStorage(): void {
         });
     }
     //@ts-ignore
-    if (typeof modStorage.remoteControl.permission === "number") {
+    if (typeof modStorage.remoteControl?.permission === "number") {
         //@ts-ignore
         modStorage.remoteControl.connectMinimumRole = modStorage.remoteControl.permission;
         //@ts-ignore
         delete modStorage.remoteControl.permission;
     }
     //@ts-ignore
-    if (typeof modStorage.deviousPadlock.permission === "number") {
+    if (typeof modStorage.deviousPadlock?.permission === "number") {
         //@ts-ignore
         modStorage.deviousPadlock.putMinimumRole = modStorage.deviousPadlock.permission;
         //@ts-ignore

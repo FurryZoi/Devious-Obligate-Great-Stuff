@@ -253,6 +253,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             value: this.combinationToLock.value
                         }
                     };
+                    modStorage.deviousPadlock ??= {};
                     const configIndex = (modStorage.deviousPadlock.profiles ?? []).findIndex((c) => c.name === this.currentSyncConfigName);
                     if (configIndex === -1) {
                         modStorage.deviousPadlock.profiles?.push(profile);
@@ -339,6 +340,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                         message: getText("dialogs.name_of_profile")
                                     });
                                     if (result === false || result.trim() === "") return;
+                                    modStorage.deviousPadlock ??= {};
                                     modStorage.deviousPadlock.profiles ??= [];
                                     const configIndex = modStorage.deviousPadlock.profiles.findIndex((c) => c.name === result);
                                     if (configIndex !== -1 && (await dialogsManager.confirm({ message: getText("dialogs.confirm_profile_overwriting") })) === false) return;
@@ -420,7 +422,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     if (this.target.IsPlayer()) {
                                         if (this.combinationToUnlock.isCorrect) {
                                             const itemName = smartGetItemName(InventoryGet(Player, this.itemGroupName)!);
-                                            delete modStorage.deviousPadlock.itemGroups![this.itemGroupName];
+                                            delete modStorage.deviousPadlock?.itemGroups?.[this.itemGroupName];
                                             unsyncItemGroups([this.itemGroupName], false);
                                             InventoryUnlock(Player, this.itemGroupName);
                                             ChatRoomCharacterUpdate(Player);
@@ -963,7 +965,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     text: getText("settings.devious_padlock_editor.current_config_description")
                                 },
                                 ...(
-                                    modStorage.deviousPadlock.profiles?.map((c) => ({
+                                    modStorage.deviousPadlock?.profiles?.map((c) => ({
                                         name: c.name,
                                         text: c.name
                                     }))
@@ -976,7 +978,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     this.syncingSelectedProfileName = configName;
                                     return;
                                 }
-                                const profile = modStorage.deviousPadlock.profiles?.find((c) => c.name === configName);
+                                const profile = modStorage.deviousPadlock?.profiles?.find((c) => c.name === configName);
                                 if (!profile) return;
                                 const { name, combination, ...rest } = profile;
                                 let settings: Omit<DeviousPadlockSettings, "item" | "owner"> = {};

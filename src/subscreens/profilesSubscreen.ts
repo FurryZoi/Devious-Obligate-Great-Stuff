@@ -87,7 +87,7 @@ export class ProfilesSubscreen extends BaseSubscreen {
                     );
                 }
             });
-            
+
             this.createButton({
                 icon: "Icons/Trash.png",
                 parent: row,
@@ -98,6 +98,7 @@ export class ProfilesSubscreen extends BaseSubscreen {
                         message: getText("dialogs.confirm_config_deleting"),
                     });
                     if (result) {
+                        modStorage.deviousPadlock ??= {};
                         modStorage.deviousPadlock.profiles = modStorage.deviousPadlock.profiles?.filter((c) => c.name !== config.name);
                         row.remove();
                         if (modStorage.deviousPadlock.profiles?.length === 0) this.exit();

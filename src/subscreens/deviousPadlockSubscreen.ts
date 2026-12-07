@@ -32,8 +32,9 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
             text: getText("settings.enabled"),
             x: 100,
             y: 300,
-            isChecked: !!modStorage.deviousPadlock.state,
+            isChecked: !!modStorage.deviousPadlock?.state,
             onChange() {
+                modStorage.deviousPadlock ??= {};
                 modStorage.deviousPadlock.state = !modStorage.deviousPadlock.state;
             },
         });
@@ -51,11 +52,12 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
             y: 485,
             width: 600,
             height: 80,
-            currentIndex: Object.values(PutPadlockMinimumRole).slice(Object.values(PutPadlockMinimumRole).length / 2).indexOf(modStorage.deviousPadlock.putMinimumRole ?? PutPadlockMinimumRole.PUBLIC),
+            currentIndex: Object.values(PutPadlockMinimumRole).slice(Object.values(PutPadlockMinimumRole).length / 2).indexOf(modStorage.deviousPadlock?.putMinimumRole ?? PutPadlockMinimumRole.PUBLIC),
             items: Object.values(PutPadlockMinimumRole).slice(Object.values(PutPadlockMinimumRole).length / 2).map((r) => {
                 return [putPadlockMinimumRolesNames[r as PutPadlockMinimumRole](), r];
             }),
             onChange(value) {
+                modStorage.deviousPadlock ??= {};
                 modStorage.deviousPadlock.putMinimumRole = value;
             },
         });

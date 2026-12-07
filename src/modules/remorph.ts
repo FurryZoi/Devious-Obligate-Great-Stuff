@@ -447,21 +447,21 @@ export class RemorphModule extends BaseModule {
 	}
 
 	public allowConnectionFrom(targetId: number): boolean {
-		if (!modStorage.remoteControl.state) return false;
-		if (modStorage.remoteControl.connectMinimumRole === RemoteConnectMinimumRole.WHITELIST) {
+		if (!modStorage.remoteControl?.state) return false;
+		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.WHITELIST) {
 			return (
 				Player.IsLoverOfMemberNumber(targetId) ||
 				Player.IsOwnedByMemberNumber(targetId) ||
 				Player.WhiteList.includes(targetId)
 			);
 		}
-		if (modStorage.remoteControl.connectMinimumRole === RemoteConnectMinimumRole.LOVER) {
+		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.LOVER) {
 			return (
 				Player.IsLoverOfMemberNumber(targetId) ||
 				Player.IsOwnedByMemberNumber(targetId)
 			);
 		}
-		if (modStorage.remoteControl.connectMinimumRole === RemoteConnectMinimumRole.OWNER) {
+		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.OWNER) {
 			return Player.IsOwnedByMemberNumber(targetId);
 		}
 		return Player.FriendList.includes(targetId);

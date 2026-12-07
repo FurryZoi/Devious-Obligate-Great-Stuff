@@ -90,9 +90,10 @@ export class RemorphSubscreen extends BaseSubscreen {
 
         this.createCheckbox({
             text: getText("settings.enabled"),
-            isChecked: !!modStorage.remoteControl.state,
+            isChecked: !!modStorage.remoteControl?.state,
             parent: settingsContainer,
             onChange() {
+                modStorage.remoteControl ??= {};
                 modStorage.remoteControl.state = !modStorage.remoteControl.state;
             },
         });
@@ -100,8 +101,9 @@ export class RemorphSubscreen extends BaseSubscreen {
         this.createCheckbox({
             text: getText("settings.remorph.notify_others"),
             parent: settingsContainer,
-            isChecked: modStorage.remoteControl.notifyOthers ?? true,
+            isChecked: modStorage.remoteControl?.notifyOthers ?? true,
             onChange() {
+                modStorage.remoteControl ??= {};
                 modStorage.remoteControl.notifyOthers = !(modStorage.remoteControl.notifyOthers ?? true);
             },
         });
@@ -167,7 +169,7 @@ export class RemorphSubscreen extends BaseSubscreen {
 
         this.createBackNextButton({
             height: 80,
-            currentIndex: modStorage.remoteControl.connectMinimumRole ?? RemoteConnectMinimumRole.FRIEND,
+            currentIndex: modStorage.remoteControl?.connectMinimumRole ?? RemoteConnectMinimumRole.FRIEND,
             items: Object.values(RemoteConnectMinimumRole)
                 .slice(Object.values(RemoteConnectMinimumRole).length / 2)
                 .map((r) => {
@@ -175,6 +177,7 @@ export class RemorphSubscreen extends BaseSubscreen {
                 }),
             parent: settingsContainer,
             onChange(value) {
+                modStorage.remoteControl ??= {};
                 modStorage.remoteControl.connectMinimumRole = value;
             },
         });

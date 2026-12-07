@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { initStorage, modStorage, syncStorage } from "modules/storage";
+import { StorageModule, modStorage, syncStorage } from "modules/storage";
 import { RemorphModule } from "modules/remorph";
 import { SettingsModule } from "modules/settings";
 import { loadDeviousPadlock } from "modules/deviousPadlock";
@@ -33,6 +33,7 @@ bootstrap({
         RemorphSubscreen
     },
     modules: {
+        StorageModule,
         RemorphModule,
         SettingsModule
     },
@@ -50,7 +51,6 @@ function initializeDOGS(): void {
     if (hasInitialized) return;
     hasInitialized = true;
 
-    initStorage();
     loadDialogs();
     // Disable padlock module until I completely fix it
     // void loadDeviousPadlock();

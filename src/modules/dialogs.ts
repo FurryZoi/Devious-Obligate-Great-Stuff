@@ -49,7 +49,7 @@ export function loadDialogs() {
                 const price = getPadlocksAmount(Player) * 750;
                 return Player.Money >= price;
             case "PlayerCanBeRescued":
-                if (!modStorage.deviousPadlock.itemGroups) return false;
+                if (!modStorage.deviousPadlock?.itemGroups) return false;
                 return Object.values(modStorage.deviousPadlock.itemGroups).length > 0 && Player.GetDifficulty() < 2;
             default:
                 return next(args);
@@ -62,8 +62,8 @@ export function loadDialogs() {
         const price = getPadlocksAmount(Player) * 750;
         switch (args[0].replace(`${MOD_DATA.name}_`, "")) {
             case "StartRescue":
-                delete modStorage.deviousPadlock.itemGroups;
-                delete modStorage.deviousPadlock.synced;
+                delete modStorage.deviousPadlock?.itemGroups;
+                delete modStorage.deviousPadlock?.synced;
                 for (const item of Player.Appearance) {
                     if (isDeviousLock(item)) {
                         InventoryUnlock(Player, item);
