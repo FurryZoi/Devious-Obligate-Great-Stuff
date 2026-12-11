@@ -2,8 +2,8 @@ import { BasePadlock, DeviousPadlockUpdateData, KeyHolderMinimumRole } from "src
 import { IsArray, IsBoolean, isEnum, IsIn, IsNumber, IsOptional, IsString, Matches, Type, ValidateNested, ValidateWith, } from "zois-core/validation";
 
 class CombinationToLockDto {
-    @IsIn(["PIN-Code", "password"])
-    type!: "PIN-Code" | "password";
+    @IsIn(["pin-code", "password"])
+    type!: "pin-code" | "password";
 
     @IsString()
     @Matches(/^[a-zA-Z0-9!@#$%^&*]+$/, {
@@ -12,7 +12,7 @@ class CombinationToLockDto {
     value!: string;
 }
 
-export class PadlockConfigDto implements DeviousPadlockUpdateData {
+export class PadlockSettingsDto implements DeviousPadlockUpdateData {
     @IsOptional()
     @ValidateWith((dto) => isEnum(dto.baseLock, BasePadlock))
     baseLock?: BasePadlock;
@@ -36,7 +36,7 @@ export class PadlockConfigDto implements DeviousPadlockUpdateData {
 
     @IsOptional()
     @IsString()
-    @ValidateWith((obj: PadlockConfigDto) => {
+    @ValidateWith((obj: PadlockSettingsDto) => {
         const date = new Date(obj.unlockTime ?? "");
         return !isNaN(date.getTime());
     }, { message: "unlockTime must be a valid ISO date string" })
@@ -60,7 +60,7 @@ export class UpdatePadlockMessageDto {
     })
     groupName!: AssetGroupItemName;
 
-    @Type(() => PadlockConfigDto)
+    @Type(() => PadlockSettingsDto)
     @ValidateNested()
-    config!: PadlockConfigDto;
+    settings!: PadlockSettingsDto;
 }

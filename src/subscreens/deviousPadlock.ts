@@ -1,7 +1,6 @@
 import { BaseSubscreen } from "zois-core/ui";
-import { modStorage, SavedItem } from "modules/storage";
+import { modStorage } from "modules/storage";
 import { PutPadlockMinimumRole } from "src/modules/deviousPadlock";
-import { toastsManager } from "zois-core/toasts";
 import { createElement, LockKeyhole } from "lucide";
 import { getText } from "zois-core/localization";
 
@@ -29,9 +28,9 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
 
     public onLoad(): void {
         this.createCheckbox({
-            text: getText("settings.enabled"),
+            text: getText("common.enabled"),
             x: 100,
-            y: 300,
+            y: 165,
             isChecked: !!modStorage.deviousPadlock?.state,
             onChange() {
                 modStorage.deviousPadlock ??= {};
@@ -40,17 +39,19 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
         });
 
         this.createText({
-            text: getText("settings.devious_padlock.minimum_role_to_put_padlock"),
+            text: getText("settings.devious_padlock.minimum_role_allowed_to_put_padlock"),
             x: 100,
-            y: 420,
-            width: 600,
-            height: 50
-        }).style.textAlign = "center";
+            y: 285,
+            width: 700,
+            height: 70,
+            padding: 1,
+            withBackground: true
+        });
 
         this.createBackNextButton({
             x: 100,
-            y: 485,
-            width: 600,
+            y: 370,
+            width: 700,
             height: 80,
             currentIndex: Object.values(PutPadlockMinimumRole).slice(Object.values(PutPadlockMinimumRole).length / 2).indexOf(modStorage.deviousPadlock?.putMinimumRole ?? PutPadlockMinimumRole.PUBLIC),
             items: Object.values(PutPadlockMinimumRole).slice(Object.values(PutPadlockMinimumRole).length / 2).map((r) => {
@@ -64,19 +65,10 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
 
         this.createText({
             text: getText("settings.devious_padlock.description"),
-            x: 900,
+            x: 1000,
             y: 250,
             width: 800,
             withBackground: true,
-            padding: 2
-        });
-
-        this.createText({
-            text: getText("settings.devious_padlock.escape_tip"),
-            x: 900,
-            y: 700,
-            width: 800,
-            fontSize: 2.5,
             padding: 2
         });
     }

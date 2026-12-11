@@ -78,7 +78,7 @@ export class RemorphSubscreen extends BaseSubscreen {
         return createElement(Radio);
     }
 
-    public onLoad(): void {
+    protected onLoad(): void {
         const settingsContainer = this.createFlexContainer({
             x: 100,
             y: 165,
@@ -89,7 +89,7 @@ export class RemorphSubscreen extends BaseSubscreen {
         });
 
         this.createCheckbox({
-            text: getText("settings.enabled"),
+            text: getText("common.enabled"),
             isChecked: !!modStorage.remoteControl?.state,
             parent: settingsContainer,
             onChange() {
@@ -176,7 +176,7 @@ export class RemorphSubscreen extends BaseSubscreen {
                     return [remoteConnectMinimumRolesNames[r as RemoteConnectMinimumRole](), r];
                 }),
             parent: settingsContainer,
-            onChange(value) {
+            onChange: (value) => {
                 modStorage.remoteControl ??= {};
                 modStorage.remoteControl.connectMinimumRole = value;
             },

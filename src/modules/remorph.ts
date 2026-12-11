@@ -1,15 +1,15 @@
-import { ModStorage, modStorage } from "./storage";
+import { modStorage } from "./storage";
 import { getNickname } from "zois-core";
 import { HookPriority } from "zois-core/patching";
 import { messagesManager } from "zois-core/messaging";
 import { toastsManager } from "zois-core/toasts";
 import { BaseModule, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
-import { appearanceComparer, importAppearance, serverAppearanceBundleToAppearance } from "zois-core/wardrobe";
+import { importAppearance, serverAppearanceBundleToAppearance } from "zois-core/wardrobe";
 import { RemorphConnectResponseMessage, RemorphConnectResponseMessageDto } from "src/dtos/remorphConnectResponseMessageDto";
 import { dialogsManager } from "zois-core/dialogs";
 import { logger } from "zois-core/logging";
 import { setPosition, setSize } from "zois-core/ui";
-import { cloneDeep, isEqual, reject } from "lodash-es";
+import { cloneDeep, isEqual } from "lodash-es";
 import { getText } from "zois-core/localization";
 
 export enum RemoteConnectMinimumRole {
@@ -502,3 +502,5 @@ export class RemorphModule extends BaseModule {
 		this.unloadCallbacks = [];
 	}
 }
+
+export const remorphModule = new RemorphModule();

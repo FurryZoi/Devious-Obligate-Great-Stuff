@@ -1,17 +1,17 @@
 import { BaseSubscreen } from "zois-core/ui";
-import { DeviousPadlockSubscreen } from "./deviousPadlockSubscreen";
-import { RemorphSubscreen } from "./remorphSubscreen";
+import { DeviousPadlockSubscreen } from "./deviousPadlock";
+import { RemorphSubscreen } from "./remorph";
 import { syncStorage } from "modules/storage";
 import { MOD_DATA } from "zois-core";
 import { StyleModule, TypeModule } from "zois-core/shard-modules";
-import { ProfilesSubscreen } from "./profilesSubscreen";
-import { Bug, Code2, createElement, GitPullRequest, Languages, PenSquare } from "lucide";
+import { DeviousPadlockProfilesSubscreen } from "./deviousPadlockProfiles";
+import { Bug, Code2, createElement, Database, GitPullRequest, Languages, PenSquare } from "lucide";
 import { getText } from "zois-core/localization";
 import { GITHUB_REPO_URL } from "src/constants";
 import { showChangelogModal } from "zois-core/changelogs";
 import { LocalizationSubscreen } from "zois-core/subscreens/localization";
 import { hookFunction, HookPriority } from "zois-core/patching";
-import { logger } from "zois-core/logging";
+import { StorageSubscreen } from "./storage";
 
 
 interface SavedPreview {
@@ -138,10 +138,10 @@ export class MainSubscreen extends BaseSubscreen {
     protected onLoad(): void {
         [
             new DeviousPadlockSubscreen(),
-            new ProfilesSubscreen(),
+            new DeviousPadlockProfilesSubscreen(),
             new RemorphSubscreen()
         ].forEach((s, i) => {
-            const btn = this.createButton({
+            this.createButton({
                 text: s.buttonText,
                 x: 220,
                 y: 240 + i * 110,
@@ -153,16 +153,29 @@ export class MainSubscreen extends BaseSubscreen {
                 modules: {
                     text: [
                         new StyleModule({
-                            maxWidth: "75%"
+                            maxWidth: "75%",
+                            fontWeight: "bold"
                         })
                     ]
+                },
+                onClick: () => {
+                    this.setSubscreen(s);
                 }
             });
-            btn.style.fontWeight = "bold";
-            btn.addEventListener("click", () => {
-                this.setSubscreen(s);
-            });
         });
+
+        this.createButton({
+            x: 220,
+            y: 65,
+            anchor: "bottom-left",
+            width: 700,
+            padding: 2,
+            text: "Storage",
+            icon: createElement(Database),
+            onClick: () => {
+                this.setSubscreen(new StorageSubscreen());
+            }
+        })
 
         this.createCard({
             name: getText("common.version"),

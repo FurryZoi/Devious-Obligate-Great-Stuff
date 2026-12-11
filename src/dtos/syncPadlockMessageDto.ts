@@ -1,9 +1,9 @@
 import { DeviousPadlockUpdateData } from "src/modules/deviousPadlock";
 import { IsArray, Type, ValidateNested, ValidateWith, } from "zois-core/validation";
-import { PadlockConfigDto } from "./updatePadlockMessageDto";
+import { PadlockSettingsDto } from "./updatePadlockMessageDto";
 
 export class SyncPadlockMessageDto {
-    @Type(() => PadlockConfigDto)
+    @Type(() => PadlockSettingsDto)
     @ValidateNested()
     settings!: DeviousPadlockUpdateData;
 

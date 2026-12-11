@@ -1,7 +1,6 @@
 {
     "toasts": {
         "mod_loaded": "$name loaded",
-        "correct_combination": "Correct combination",
         "profile_saved": "Profile saved",
         "combination_reset": "Combination has been reset",
         "timer_reset": "Timer has been reset",
@@ -54,17 +53,16 @@
         "added": "Added",
         "modified": "Modified",
         "removed": "Removed",
-        "member_number": "Member number"
+        "member_number": "Member number",
+        "enabled": "Enabled"
     },
     "settings": {
-        "enabled": "Enabled",
         "devious_padlock": {
-            "minimum_role_to_put_padlock": "Minimum role to put padlock",
-            "description": "The padlock is made in such a way that the wearer cannot remove it on their own. In the padlock settings you can add notes and configure access rights. By default these padlocks are disabled and cannot be used on you, but you can always change it :3",
-            "escape_tip": "Tip: The witch from the Magic School can help you to remove padlocks if you do not have a high difficulty mode"
+            "minimum_role_allowed_to_put_padlock": "Minimum role allowed to put padlock",
+            "description": "The padlock is made in such a way that the wearer cannot remove it on their own. In the padlock settings you can add notes and configure access rights. By default these padlocks are disabled and cannot be used on you, but you can always change it :3"
         },
-        "profiles": {
-            "name": "Profiles",
+        "devious_padlock_profiles": {
+            "name": "Devious Padlock Profiles",
             "profiles_empty": "No profiles yet."
         },
         "remorph": {

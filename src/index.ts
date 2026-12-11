@@ -1,21 +1,21 @@
 import "reflect-metadata";
-import { StorageModule, modStorage, syncStorage } from "modules/storage";
-import { RemorphModule } from "modules/remorph";
-import { SettingsModule } from "modules/settings";
-import { loadDeviousPadlock } from "modules/deviousPadlock";
-import { isVersionNewer, bootstrap, ModData, waitFor, MOD_DATA } from "zois-core";
+import { modStorage, storageModule, syncStorage } from "modules/storage";
+import { remorphModule } from "modules/remorph";
+import { settingsModule } from "modules/settings";
+import { deviousPadlockModule } from "modules/deviousPadlock";
+import { isVersionNewer, bootstrap, waitFor, MOD_DATA } from "zois-core";
 import { toastsManager } from "zois-core/toasts";
 import { messagesManager } from "zois-core/messaging";
 import { version } from "../package.json";
-import { DeviousPadlockSubscreen } from "./subscreens/deviousPadlockSubscreen";
-import { MainSubscreen } from "subscreens/mainSubscreen";
-import { ProfilesSubscreen } from "subscreens/profilesSubscreen";
-import { RemorphSubscreen } from "subscreens/remorphSubscreen";
+import { DeviousPadlockSubscreen } from "subscreens/deviousPadlock";
+import { MainSubscreen } from "subscreens/main";
+import { DeviousPadlockProfilesSubscreen } from "subscreens/deviousPadlockProfiles";
+import { RemorphSubscreen } from "subscreens/remorph";
 import { GITHUB_REPO_URL } from "./constants";
-import { loadDialogs } from "modules/dialogs";
 import { logger } from "zois-core/logging";
 import { getText } from "zois-core/localization";
 import { showChangelogModal } from "zois-core/changelogs";
+import { Migrator_v3_0_0 } from "./migrators/migrator_v3_0_0";
 
 let hasInitialized = false;
 
@@ -28,14 +28,18 @@ bootstrap({
     fontFamily: CommonGetFontName(),
     subscreens: {
         DeviousPadlockSubscreen,
-        ProfilesSubscreen,
+        DeviousPadlockProfilesSubscreen,
         MainSubscreen,
         RemorphSubscreen
     },
+    migrators: {
+        Migrator_v3_0_0
+    },
     modules: {
-        StorageModule,
-        RemorphModule,
-        SettingsModule
+        storageModule,
+        remorphModule,
+        deviousPadlockModule,
+        settingsModule
     },
     localization: {
         locales: {
@@ -51,9 +55,6 @@ function initializeDOGS(): void {
     if (hasInitialized) return;
     hasInitialized = true;
 
-    loadDialogs();
-    // Disable padlock module until I completely fix it
-    // void loadDeviousPadlock();
     MainSubscreen.initCanvasPreview();
     logger.log(`Ready! v${version}`);
     toastsManager.success({

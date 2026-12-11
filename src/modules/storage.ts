@@ -3,9 +3,9 @@ import { HookPriority } from "zois-core/patching";
 import { AllowedActions, RemoteConnectMinimumRole } from "./remorph";
 import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock, DeviousPadlockSettings } from "./deviousPadlock";
 import { logger } from "zois-core/logging";
-import { BaseModule, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
+import { BaseModule, ExposePolicy, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
 import { version } from "src/../package.json";
-import { cloneDeep } from "lodash-es";
+import { runMigrations } from "zois-core/migration";
 
 
 export type SavedItem = {
@@ -26,7 +26,7 @@ export interface DeviousPadlockProfile {
     blockedCommands?: string[]
     unlockTime?: string
     combination?: {
-        type: "PIN-Code" | "password"
+        type: "pin-code" | "password"
         value: string
     }
 }
@@ -89,29 +89,6 @@ function normalizeMinimumRole(baseLock: BasePadlock, value: unknown): KeyHolderM
     return currentMinimumRole ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER;
 }
 
-function migrateLegacyPadlockConfig(config: Record<string, any>, withItemData = false): void {
-    const baseLock = normalizeBasePadlock(
-        config.baseLock ??
-        config.lockedBy ??
-        config.basePadlock ??
-        config.item?.property?.LockedBy
-    ) ?? BasePadlock.EXCLUSIVE;
-
-    config.baseLock = baseLock;
-    config.minimumRole = normalizeMinimumRole(baseLock, config.minimumRole);
-    if (baseLock !== BasePadlock.EXCLUSIVE) {
-        config.memberNumbers = [];
-    }
-
-    if (withItemData && config.item && typeof config.item === "object") {
-        config.item.property ??= {};
-        config.item.property.LockedBy = baseLock;
-        if (typeof config.owner === "number") {
-            config.item.property.LockMemberNumber = config.owner;
-        }
-    }
-}
-
 @LoadingStrategy(ModuleLoadingStrategy.AFTER_LOGIN)
 export class StorageModule extends BaseModule {
     private unloadCallbacks: (() => void)[] = [];
@@ -129,8 +106,9 @@ export class StorageModule extends BaseModule {
             logger.error("Failed to load existing storage:", error);
         }
 
-
-        migrateModStorage();
+        if (runMigrations(modStorage.version).length > 0) {
+            syncStorage();
+        }
 
         this.unloadCallbacks.push(
             messagesManager.onPacket("syncStorage", (data, sender) => {
@@ -156,8 +134,9 @@ export class StorageModule extends BaseModule {
         });
     }
 
+    @ExposePolicy({ returnValueImmutable: true })
     public getStorage(): ModStorage {
-        return cloneDeep(modStorage);
+        return modStorage;
     }
 
     public onUnload(): void {
@@ -165,74 +144,6 @@ export class StorageModule extends BaseModule {
         this.unloadCallbacks = [];
     }
 }
-
-function migrateModStorage(): void {
-    if (typeof modStorage.deviousPadlock?.itemGroups === "object") {
-        Object.values(modStorage.deviousPadlock.itemGroups as object).forEach((d) => {
-            if (d.item.Name) {
-                d.item.name = d.item.Name;
-                delete d.item.Name;
-            }
-            if (d.item.Color) {
-                d.item.color = d.item.Color;
-                delete d.item.Color;
-            }
-            if (d.item.Craft) {
-                d.item.craft = d.item.Craft;
-                delete d.item.Craft;
-            }
-            if (d.item.Property) {
-                d.item.property = d.item.Property;
-                delete d.item.Property;
-            }
-            if (d.accessPermission !== undefined) {
-                d.minimumRole = d.accessPermission;
-                delete d.accessPermission;
-            }
-            if (Array.isArray(d.blockedCommands)) {
-                delete d.blockedCommands;
-            }
-            migrateLegacyPadlockConfig(d, true);
-            delete d.item.Difficulty;
-            delete d.item.Group;
-        });
-    }
-    if (Array.isArray(modStorage.deviousPadlock?.profiles)) {
-        modStorage.deviousPadlock.profiles.forEach((profile) => {
-            const legacyBlockedCommands = (profile as unknown as Record<string, unknown>).blockedCommands;
-            if (Array.isArray(legacyBlockedCommands)) {
-                delete (profile as unknown as Record<string, unknown>).blockedCommands;
-            }
-            migrateLegacyPadlockConfig(profile as Record<string, any>);
-        });
-    }
-    if (Array.isArray(modStorage.deviousPadlock?.synced)) {
-        modStorage.deviousPadlock.synced.forEach((config) => {
-            const legacyBlockedCommands = (config as Record<string, unknown>).blockedCommands;
-            if (Array.isArray(legacyBlockedCommands)) {
-                delete (config as Record<string, unknown>).blockedCommands;
-            }
-            config.groupNames = [...new Set(config.groupNames ?? [])];
-            migrateLegacyPadlockConfig(config as Record<string, any>);
-        });
-    }
-    //@ts-ignore
-    if (typeof modStorage.remoteControl?.permission === "number") {
-        //@ts-ignore
-        modStorage.remoteControl.connectMinimumRole = modStorage.remoteControl.permission;
-        //@ts-ignore
-        delete modStorage.remoteControl.permission;
-    }
-    //@ts-ignore
-    if (typeof modStorage.deviousPadlock?.permission === "number") {
-        //@ts-ignore
-        modStorage.deviousPadlock.putMinimumRole = modStorage.deviousPadlock.permission;
-        //@ts-ignore
-        delete modStorage.deviousPadlock.permission;
-    }
-    syncStorage();
-}
-
 
 export function syncStorage(): void {
     if (typeof modStorage !== "object") return;
@@ -242,3 +153,10 @@ export function syncStorage(): void {
         storage: modStorage,
     });
 }
+
+export function clearStorage(): void {
+    if (typeof modStorage !== "object") return;
+    modStorage = { version };
+}
+
+export const storageModule = new StorageModule();

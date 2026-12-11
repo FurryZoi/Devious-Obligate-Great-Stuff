@@ -1,5 +1,5 @@
 import slaveryImage from "images/slavery.png";
-import { MainSubscreen } from "subscreens/mainSubscreen";
+import { MainSubscreen } from "subscreens/main";
 import { MOD_DATA } from "zois-core";
 import { BaseModule, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
 import { getCurrentSubscreen, setSubscreen } from "zois-core/ui";
@@ -31,4 +31,6 @@ export class SettingsModule extends BaseModule {
 	public onUnload(): void {
 		delete PreferenceExtensionsSettings[MOD_DATA.name];
 	}
-}0
+}
+
+export const settingsModule = new SettingsModule();

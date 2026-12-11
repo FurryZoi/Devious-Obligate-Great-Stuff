@@ -21,8 +21,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       zois-core:
-        specifier: ^3.0.1
-        version: 3.0.1
+        specifier: ^3.0.2
+        version: 3.0.2
     devDependencies:
       '@types/lodash-es':
         specifier: ^4.17.12
@@ -740,8 +740,8 @@ packages:
     resolution: {integrity: sha512-QKxVRxiRACQcVuQEYFsI1hhkrMlrXHPegbbd1yn9UHOmRxY+si12nQYzri3vbzt8VdTTRviqcKxcyllFas5z2A==}
     engines: {node: '>=0.4.0'}
 
-  zois-core@3.0.1:
-    resolution: {integrity: sha512-g9bd4fC0mUEbIXgm9IiVK8ewbpjovnqyvmg21dS+F+QRK3B7h5fjHjrjcGZsTsH07YT1UPOIIsfhHoTrXroDcQ==}
+  zois-core@3.0.2:
+    resolution: {integrity: sha512-U0nx/XWJsvTVlO4trydBgKv/HZIC1ahx7LUHmMX/J7liBQwuA2DyXJ0MwnXNqOrNBu/8uDx3pxGuMCtINaowtw==}
     hasBin: true
 
 snapshots:
@@ -1322,7 +1322,7 @@ snapshots:
 
   xmlhttprequest-ssl@2.0.0: {}
 
-  zois-core@3.0.1:
+  zois-core@3.0.2:
     dependencies:
       '@octokit/rest': 22.0.1
       chalk: 5.6.2

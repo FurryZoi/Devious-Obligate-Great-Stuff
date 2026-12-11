@@ -18,7 +18,7 @@
     "strict": true,
     "experimentalDecorators": true,
     "paths": {
-      "dto/*": ["./src/dtos/*"],
+      "dtos/*": ["./src/dtos/*"],
       "images/*": ["./src/images/*"],
       "modules/*": ["./src/modules/*"],
       "subscreens/*": ["./src/subscreens/*"],

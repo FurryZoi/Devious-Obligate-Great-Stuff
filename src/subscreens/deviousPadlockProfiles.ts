@@ -1,19 +1,18 @@
 import { BaseSubscreen } from "zois-core/ui";
-import { modStorage, syncStorage } from "modules/storage";
-import { CenterModule, StyleModule, TypeModule } from "zois-core/shard-modules";
-import { MainSubscreen } from "./mainSubscreen";
+import { modStorage } from "modules/storage";
+import { CenterModule, StyleModule } from "zois-core/shard-modules";
 import { dialogsManager } from "zois-core/dialogs";
-import { DeviousPadlockSettingsSubscreen } from "./deviousPadlockSettingsSubscreen";
 import { createElement, Save } from "lucide";
 import { getText } from "zois-core/localization";
+import { DeviousPadlockEditorSubscreen } from "./deviousPadlockEditor";
 
-export class ProfilesSubscreen extends BaseSubscreen {
+export class DeviousPadlockProfilesSubscreen extends BaseSubscreen {
     public get name(): string {
-        return getText("settings.profiles.name");
+        return getText("settings.devious_padlock_profiles.name");
     }
 
     public get buttonText(): string {
-        return getText("settings.profiles.name");
+        return getText("settings.devious_padlock_profiles.name");
     }
 
     public get buttonIcon(): SVGElement {
@@ -26,7 +25,7 @@ export class ProfilesSubscreen extends BaseSubscreen {
             modStorage.deviousPadlock.profiles.length === 0
         ) {
             this.createText({
-                text: getText("settings.profiles.profiles_empty"),
+                text: getText("settings.devious_padlock_profiles.profiles_empty"),
                 width: 900,
                 fontSize: 5,
                 modules: {
@@ -58,7 +57,7 @@ export class ProfilesSubscreen extends BaseSubscreen {
             }
         });
 
-        modStorage.deviousPadlock?.profiles?.forEach((config) => {
+        modStorage.deviousPadlock?.profiles?.forEach((profile) => {
             const row = this.createContainer({
                 parent: container,
                 modules: {
@@ -73,16 +72,16 @@ export class ProfilesSubscreen extends BaseSubscreen {
             });
 
             this.createButton({
-                text: config.name,
+                text: profile.name,
                 parent: row,
                 width: 500,
                 height: 80,
                 padding: 1,
                 onClick: () => {
                     this.setSubscreen(
-                        new DeviousPadlockSettingsSubscreen({
-                            mode: "edit-sync-config",
-                            syncConfig: config
+                        new DeviousPadlockEditorSubscreen({
+                            mode: "edit-profile",
+                            profile
                         })
                     );
                 }
@@ -99,7 +98,7 @@ export class ProfilesSubscreen extends BaseSubscreen {
                     });
                     if (result) {
                         modStorage.deviousPadlock ??= {};
-                        modStorage.deviousPadlock.profiles = modStorage.deviousPadlock.profiles?.filter((c) => c.name !== config.name);
+                        modStorage.deviousPadlock.profiles = modStorage.deviousPadlock.profiles?.filter((c) => c.name !== profile.name);
                         row.remove();
                         if (modStorage.deviousPadlock.profiles?.length === 0) this.exit();
                     }
