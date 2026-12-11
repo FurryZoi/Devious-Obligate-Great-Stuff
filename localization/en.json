@@ -25,7 +25,9 @@
         "outfit_code": "Outfit code"
     },
     "chat": {
-        "changed_appearance_via_remorph": "<b>$memberName ($memberNumber)</b> changed your appearance via remorph."
+        "changed_appearance_via_remorph": "<b>$memberName ($memberNumber)</b> changed your appearance via remorph.",
+        "swallowed_key_to_padlock": "$memberName swallowed the key to the padlock on <possessive> $itemName.",
+        "threw_key_to_padlock_into_inaccessible_place": "$memberName threw the key to the padlock on the <possessive> $itemName into an inaccessible place."
     },
     "tooltips": {
         "report_bug_or_suggest_feature": "Report a bug or suggest a feature",

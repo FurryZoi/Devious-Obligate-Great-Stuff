@@ -64,7 +64,7 @@ export class KeyHoldersDeviousPadlockEditorTab extends BaseDeviousPadlockEditorT
             value: (state.mode === "inspect-padlock" ? state.padlockSettings.memberNumbers : state.profile.memberNumbers) ?? [],
             numbersOnly: true,
             playerPicker: true,
-            isDisabled: () => !this.subscreen.canEdit() || (state.mode === "inspect-padlock" ? state.padlockSettings : state.profile).baseLock !== BasePadlock.EXCLUSIVE,
+            isDisabled: () => !this.subscreen.canEdit() || ((state.mode === "inspect-padlock" ? state.padlockSettings : state.profile).baseLock ?? BasePadlock.EXCLUSIVE) !== BasePadlock.EXCLUSIVE,
             onChange: (value) => {
                 if (state.mode === "inspect-padlock") {
                     state.padlockSettings.memberNumbers = value.map((v) => typeof v === "string" ? CommonParseInt(v) : v).filter(v => v !== null);

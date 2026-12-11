@@ -62,15 +62,49 @@ export class GeneralDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
         const state = this.subscreen.state;
         this.keyDownListener = this.handleKeyDown.bind(this);
         window.addEventListener("keydown", this.keyDownListener);
-        this.subscreen.createText({
-            text: getText("settings.devious_padlock_editor.protected_from_cheats"),
-            x: 100,
-            y: 200,
-            width: 500,
-            withBackground: true,
-            color: "red",
-            padding: 2
-        }).style.textAlign = "center";
+        // this.subscreen.createText({
+        //     text: getText("settings.devious_padlock_editor.protected_from_cheats"),
+        //     x: 100,
+        //     y: 200,
+        //     width: 500,
+        //     withBackground: true,
+        //     color: "red",
+        //     padding: 2
+        // }).style.textAlign = "center";
+
+        if (state.mode === "inspect-padlock") {
+            if (
+                state.targetCharacter.IsPlayer() &&
+                state.padlockSettings.owner === Player.MemberNumber &&
+                !state.padlockSettings.selfBondage
+            ) {
+                this.subscreen.createButton({
+                    text: "Self Bondage",
+                    x: 100,
+                    y: 200,
+                    width: 500,
+                    padding: 1,
+                    onClick: () => {
+                        const padlockSettings = modStorage.deviousPadlock!.itemGroups![state.groupName];
+                        if (!padlockSettings) return;
+                        padlockSettings.selfBondage = true;
+                        syncStorage();
+                        this.subscreen.exit();
+                        if (Player.IsGagged()) {
+                            messagesManager.sendAction(getText("chat.threw_key_to_padlock_into_inaccessible_place", {
+                                memberName: CharacterNickname(Player),
+                                itemName: smartGetItemName(InventoryGet(Player, state.groupName)!)
+                            }));
+                        } else {
+                            messagesManager.sendAction(getText("chat.swallowed_key_to_padlock", {
+                                memberName: CharacterNickname(Player),
+                                itemName: smartGetItemName(InventoryGet(Player, state.groupName)!)
+                            }));
+                        }
+                    }
+                });
+            }
+        }
 
         this.subscreen.createText({
             text: getText("settings.devious_padlock_editor.member_number_on_padlock") + " " + (state.mode === "inspect-padlock" ? state.padlockSettings.owner : Player.MemberNumber),

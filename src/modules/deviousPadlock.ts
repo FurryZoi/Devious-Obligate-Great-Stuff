@@ -68,6 +68,7 @@ export interface DeviousPadlockUpdateData {
 export interface DeviousPadlockSettings {
 	item: SavedItem
 	owner: number
+	selfBondage?: boolean
 	baseLock?: BasePadlock
 	minimumRole?: KeyHolderMinimumRole
 	memberNumbers?: number[]
@@ -277,7 +278,7 @@ function applyEffectiveBaseLockToPadlock(groupName: AssetGroupItemName): boolean
 	const item = InventoryGet(Player, groupName);
 	if (!item) return false;
 	const isLegacyPadlockState = Object.values(BasePadlock).includes(item.Property?.LockedBy as BasePadlock);
-	if (!deviousPadlockModule.hasPadlock(item) && !isLegacyPadlockState) return false;
+	if (!deviousPadlockModule.hasPadlock(Player, groupName) && !isLegacyPadlockState) return false;
 	const padlockSettings = deviousPadlockModule.getPadlockSettings(Player, groupName);
 	if (!padlockSettings) return false;
 	item.Property ??= {};
@@ -367,6 +368,7 @@ export class DeviousPadlockModule extends BaseModule {
 
 	public onLoad(context: ModuleContext): void {
 		this.createPadlock();
+		this.registerPacketListeners();
 
 		let needsSync = false;
 		let shouldPushChatRoomUpdate = false;
@@ -458,7 +460,7 @@ export class DeviousPadlockModule extends BaseModule {
 			context.hookFunction(`InventoryItemMisc${baseLock}DrawHook`, HookPriority.ADD_BEHAVIOR, (args, next) => {
 				if (!CurrentCharacter || !CurrentCharacter.FocusGroup) return next(args);
 				const item = InventoryGet(CurrentCharacter, CurrentCharacter.FocusGroup.Name);
-				if (item && this.hasPadlock(item) && (CurrentCharacter.IsPlayer() || CurrentCharacter.DOGS)) {
+				if (item && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name) && (CurrentCharacter.IsPlayer() || CurrentCharacter.DOGS)) {
 					inspectDeviousPadlock();
 					return;
 				}
@@ -498,7 +500,7 @@ export class DeviousPadlockModule extends BaseModule {
 		context.hookFunction("DialogGetLockIcon", HookPriority.ADD_BEHAVIOR, (args, next) => {
 			const item: Item = args[0];
 			if (InventoryItemHasEffect(item, "Lock")) {
-				if (this.hasPadlock(item)) {
+				if (CurrentCharacter && CurrentCharacter.FocusGroup && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name)) {
 					if (CurrentCharacter !== null && !CurrentCharacter.IsPlayer() && !CurrentCharacter.DOGS) {
 						return next(args);
 					}
@@ -515,13 +517,14 @@ export class DeviousPadlockModule extends BaseModule {
 		});
 
 		context.hookFunction("DialogSetStatus", HookPriority.ADD_BEHAVIOR, (args, next) => {
-			const C = CurrentCharacter!;
+			const C = CurrentCharacter;
 			const [status] = args;
 			if (
 				typeof status === "string" &&
 				status.startsWith("This looks like its locked by a") &&
-				this.hasPadlock(InventoryGet(C, C.FocusGroup!.Name)) &&
-				(C.IsPlayer() || C.DOGS)
+				C &&
+				C.FocusGroup &&
+				this.hasPadlock(C, C.FocusGroup.Name)
 			) {
 				if (C.IsPlayer()) {
 					args[0] = "This looks like its locked by a devious padlock, you are totally helpless :3";
@@ -547,7 +550,7 @@ export class DeviousPadlockModule extends BaseModule {
 		context.hookFunction("DialogCanUnlock", HookPriority.ADD_BEHAVIOR, (args, next) => {
 			const [target, item] = args;
 			const itemGroupName = item.Asset?.Group?.Name as AssetGroupItemName;
-			if (this.hasPadlock(item) && (target.IsPlayer() || target.DOGS)) {
+			if (this.hasPadlock(target, itemGroupName)) {
 				if (
 					target.IsPlayer() &&
 					!modStorage.deviousPadlock?.itemGroups?.[itemGroupName]
@@ -562,7 +565,7 @@ export class DeviousPadlockModule extends BaseModule {
 		context.hookFunction("InventoryUnlock", HookPriority.ADD_BEHAVIOR, (args, next) => {
 			const [target, itemOrGroupName] = args;
 			const item = typeof itemOrGroupName === "string" ? InventoryGet(target, itemOrGroupName) : itemOrGroupName;
-			if (item && this.hasPadlock(item)) {
+			if (item && item.Asset.Group.IsItem() && this.hasPadlock(target, item.Asset.Group.Name)) {
 				delete item.Property.LockMessage;
 			}
 			return next(args);
@@ -625,8 +628,7 @@ export class DeviousPadlockModule extends BaseModule {
 		});
 
 		context.hookFunction("DialogExtendItem", HookPriority.ADD_BEHAVIOR, (args, next) => {
-			const [item, sourceItem] = args;
-			if (this.hasPadlock(sourceItem)) {
+			if (CurrentCharacter && CurrentCharacter.FocusGroup && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name)) {
 				inspectDeviousPadlock();
 				return;
 			}
@@ -748,7 +750,7 @@ export class DeviousPadlockModule extends BaseModule {
 				}
 
 				const propertyMinimized = currentItem !== null ? ItemPropertiesCompress(currentItem) : {};
-				const padlockSame = this.hasPadlock(currentItem) && currentItem?.Property?.LockedBy === basePadlock;
+				const padlockSame = this.hasPadlock(Player, groupName) && currentItem?.Property?.LockedBy === basePadlock;
 
 				const getValidProperties = (properties: ItemPropertiesMinimized | undefined) => {
 					if (!CommonIsObject(properties)) return properties;
@@ -938,10 +940,9 @@ export class DeviousPadlockModule extends BaseModule {
 		InventoryAdd(Player, deviousPadlockDefinition.Name, "ItemMisc");
 	}
 
-	public hasPadlock(item: Item | null | undefined): boolean {
-		const group = item?.Asset.Group;
-		if (!group || !group.IsItem()) return false;
-		return !!modStorage.deviousPadlock?.itemGroups?.[group.Name];
+	public hasPadlock(character: Character, groupName: AssetGroupItemName): boolean {
+		if (character.IsPlayer()) return !!modStorage.deviousPadlock?.itemGroups?.[groupName];
+		return !!character.DOGS?.deviousPadlock?.itemGroups?.[groupName];
 	}
 
 	public canPutPadlock(groupName: AssetGroupItemName, target1: Character, target2: Character): boolean {
@@ -982,7 +983,15 @@ export class DeviousPadlockModule extends BaseModule {
 		const owner = settings.owner;
 		const minimumRole = settings.minimumRole ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER;
 		const memberNumbers = settings.memberNumbers ?? [];
-		if (target1.MemberNumber === owner || target1.MemberNumber !== undefined && memberNumbers.includes(target1.MemberNumber)) return true;
+		if (
+			(
+				target1.MemberNumber === owner &&
+				!(target1.IsPlayer() && settings.selfBondage)
+			) ||
+			(
+				target1.MemberNumber !== undefined && memberNumbers.includes(target1.MemberNumber)
+			)
+		) return true;
 		if (minimumRole === KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER) return target1.MemberNumber !== target2.MemberNumber;
 		if (minimumRole === KeyHolderMinimumRole.FRIEND) return (
 			isFriend(target1, target2) ||

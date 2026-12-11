@@ -47,7 +47,7 @@ export class SyncingDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
             const groupItem = InventoryGet(state.targetCharacter, group.Name);
             if (!groupItem) continue;
             if (!group.IsItem()) continue;
-            if (!deviousPadlockModule.hasPadlock(groupItem)) continue;
+            if (!deviousPadlockModule.hasPadlock(state.targetCharacter, group.Name)) continue;
             if (!deviousPadlockModule.hasKeyToPadlock(group.Name, Player, state.targetCharacter)) continue;
             if (DialogClickedInZone(this.canvasCharacter, group.Zone[0], 0.8, 1550, 160, this.canvasCharacter.HeightRatio)) {
                 if (this.zoneNamesToSync.includes(group.Name)) this.zoneNamesToSync.splice(this.zoneNamesToSync.indexOf(group.Name), 1);
@@ -295,7 +295,7 @@ export class SyncingDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
             const groupItem = InventoryGet(state.targetCharacter, group.Name);
             if (!groupItem) continue;
             if (!group.IsItem()) continue;
-            if (!deviousPadlockModule.hasPadlock(groupItem)) continue;
+            if (!deviousPadlockModule.hasPadlock(state.targetCharacter, group.Name)) continue;
 
             let borderColor: string;
             let fillColor: string;
