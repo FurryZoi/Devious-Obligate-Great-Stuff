@@ -179,6 +179,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
             preventCheatCommands: this.padlockSettings.preventCheatCommands,
             preventCheatButtons: this.padlockSettings.preventCheatButtons,
             unlockTime: this.padlockSettings.unlockTime,
+            removeItemOnTimerExpire: Boolean(this.padlockSettings.removeItemOnTimerExpire),
             combinationHint: this.padlockSettings.combinationHint ?? "",
             multiStepUnlock: Boolean(this.padlockSettings.multiStepUnlock),
             combinationToUnlock: this.combinationToUnlock.value || undefined,
@@ -644,6 +645,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
         this.padlockSettings.note ??= "";
         this.padlockSettings.combinationHint ??= "";
         this.padlockSettings.multiStepUnlock ??= false;
+        this.padlockSettings.removeItemOnTimerExpire ??= false;
 
         this.combinationToUnlock = {
             value: "",
@@ -1002,8 +1004,11 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         }
 
                         if (this.padlockSettings.unlockTime) {
+                            const autoRemoveNote = this.padlockSettings.removeItemOnTimerExpire
+                                ? " (auto-removes item)"
+                                : "";
                             this.createText({
-                                text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}`,
+                                text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}${autoRemoveNote}`,
                                 x: 1050,
                                 y: 695,
                                 width: 750
@@ -1112,29 +1117,6 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         hintInput.addEventListener("keypress", stopHintKeys);
                         hintInput.addEventListener("keyup", stopHintKeys);
 
-                        // Scale Multi-step unlock text (and hint textarea) to match the compact Hint label so nothing wraps/overlaps
-                        const syncLockingTabFontSizes = () => {
-                            const compactSize =
-                                hintLabel.style.fontSize ||
-                                window.getComputedStyle(hintLabel).fontSize ||
-                                "min(2.4vh, 1.2vw)";
-                            if (multiStepCheckboxEl) {
-                                multiStepCheckboxEl.style.fontSize = compactSize;
-                                multiStepCheckboxEl.style.alignItems = "center";
-                                multiStepCheckboxEl.querySelectorAll<HTMLElement>("span, p, label, div").forEach((el) => {
-                                    el.style.fontSize = compactSize;
-                                    el.style.lineHeight = "1.2";
-                                });
-                            }
-                            hintInput.style.fontSize = compactSize;
-                            hintInput.style.lineHeight = "1.35";
-                        };
-                        syncLockingTabFontSizes();
-                        window.requestAnimationFrame(syncLockingTabFontSizes);
-                        this.clearActiveTabResizeListener();
-                        this.activeTabResizeListener = () => window.requestAnimationFrame(syncLockingTabFontSizes);
-                        window.addEventListener("resize", this.activeTabResizeListener);
-
                         this.createButton({
                             text: getText("common.reset"),
                             x: 700,
@@ -1155,6 +1137,98 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 this.padlockSettings.multiStepUnlock = false;
                                 const checkboxInput = multiStepCheckboxEl?.querySelector<HTMLInputElement>("input[type='checkbox']");
                                 if (checkboxInput) checkboxInput.checked = false;
+                            }
+                        });
+
+                        this.createText({
+                            text: getText("settings.devious_padlock_editor.unlock_time"),
+                            x: 1050,
+                            y: 195,
+                            width: 850,
+                            withBackground: true,
+                            padding: 2
+                        });
+
+                        const removeItemOnTimerCheckboxEl = this.createCheckbox({
+                            text: "Remove item when timer expires",
+                            x: 1350,
+                            y: 199,
+                            width: 540,
+                            isChecked: Boolean(this.padlockSettings.removeItemOnTimerExpire),
+                            isDisabled: () => !this.canEdit(),
+                            onChange: () => {
+                                this.padlockSettings.removeItemOnTimerExpire = !this.padlockSettings.removeItemOnTimerExpire;
+                            }
+                        });
+                        if (removeItemOnTimerCheckboxEl) {
+                            removeItemOnTimerCheckboxEl.style.zIndex = "2";
+                        }
+
+                        // Scale both checkboxes and hint textarea to match the compact Hint label so nothing wraps/overlaps
+                        const applyCompactCheckboxStyle = (checkboxEl: HTMLElement | null, fontSize: string) => {
+                            if (!checkboxEl) return;
+                            checkboxEl.style.fontSize = fontSize;
+                            checkboxEl.style.alignItems = "center";
+                            checkboxEl.querySelectorAll<HTMLElement>("span, p, label, div").forEach((el) => {
+                                el.style.fontSize = fontSize;
+                                el.style.lineHeight = "1.2";
+                            });
+                        };
+                        const syncLockingTabFontSizes = () => {
+                            const compactSize =
+                                hintLabel.style.fontSize ||
+                                window.getComputedStyle(hintLabel).fontSize ||
+                                "min(2.4vh, 1.2vw)";
+                            applyCompactCheckboxStyle(multiStepCheckboxEl, compactSize);
+                            applyCompactCheckboxStyle(removeItemOnTimerCheckboxEl, compactSize);
+                            hintInput.style.fontSize = compactSize;
+                            hintInput.style.lineHeight = "1.35";
+                        };
+                        syncLockingTabFontSizes();
+                        window.requestAnimationFrame(syncLockingTabFontSizes);
+                        this.clearActiveTabResizeListener();
+                        this.activeTabResizeListener = () => window.requestAnimationFrame(syncLockingTabFontSizes);
+                        window.addEventListener("resize", this.activeTabResizeListener);
+
+                        let unlockTimeValue = "";
+                        if (this.padlockSettings.unlockTime) {
+                            const utcUnlockTime = new Date(this.padlockSettings.unlockTime);
+                            const localUnlockTime = new Date(utcUnlockTime.getTime() - (utcUnlockTime.getTimezoneOffset() * 60000));
+                            unlockTimeValue = localUnlockTime.toISOString().slice(0, 16);
+                        }
+                        const unlockTime = this.createInput({
+                            x: 1050,
+                            y: 265,
+                            width: 580,
+                            padding: 2,
+                            placeholder: getText("settings.devious_padlock_editor.time_placeholder"),
+                            value: unlockTimeValue,
+                            onChange: () => {
+                                this.padlockSettings.unlockTime = unlockTime.value
+                                    ? new Date(unlockTime.value).toISOString()
+                                    : "";
+                            },
+                            isDisabled: () => !this.canEdit()
+                        });
+                        unlockTime.setAttribute("type", "datetime-local");
+
+                        this.createButton({
+                            text: getText("common.reset"),
+                            x: 1650,
+                            y: 265,
+                            width: 250,
+                            padding: 2,
+                            isDisabled: () => !this.canEdit(),
+                            onClick: () => {
+                                toastsManager.success({
+                                    message: getText("toasts.timer_reset"),
+                                    duration: 3500
+                                });
+                                this.padlockSettings.unlockTime = "";
+                                unlockTime.value = "";
+                                this.padlockSettings.removeItemOnTimerExpire = false;
+                                const timerRemoveCheckboxInput = removeItemOnTimerCheckboxEl?.querySelector<HTMLInputElement>("input[type='checkbox']");
+                                if (timerRemoveCheckboxInput) timerRemoveCheckboxInput.checked = false;
                             }
                         });
 
@@ -1620,6 +1694,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     preventCheatCommands: restSync.preventCheatCommands,
                                     preventCheatButtons: restSync.preventCheatButtons,
                                     unlockTime: restSync.unlockTime,
+                                    removeItemOnTimerExpire: restSync.removeItemOnTimerExpire,
                                     combinationHint: restSync.combinationHint,
                                     multiStepUnlock: restSync.multiStepUnlock,
                                     combinationToUnlock: this.combinationToUnlock.value || undefined
