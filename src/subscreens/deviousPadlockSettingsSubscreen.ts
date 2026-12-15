@@ -279,11 +279,6 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
         document.querySelectorAll("button").forEach((b) => b.textContent === getText("common.save") && b.classList.toggle("zcDisabled", !this.canEdit()));
         document.querySelectorAll("button").forEach((b) => b.textContent === getText("settings.devious_padlock_editor.remove_padlock") && b.classList.toggle("zcDisabled", !this.canRemoveWithCombination()));
     }
-        }
-
-        document.querySelectorAll("button").forEach((b) => b.textContent === getText("common.save") && b.classList.toggle("zcDisabled", !this.canEdit()));
-        document.querySelectorAll("button").forEach((b) => b.textContent === getText("settings.devious_padlock_editor.remove_padlock") && b.classList.toggle("zcDisabled", !this.combinationToUnlock.isCorrect));
-    }
 
     private renderMemberNumbersEditor(container: HTMLElement): void {
         const isLockedDisabled = !this.canEditMemberNumbers();
