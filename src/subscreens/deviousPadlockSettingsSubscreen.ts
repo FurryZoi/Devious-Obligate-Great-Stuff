@@ -1,6 +1,7 @@
 import { BaseSubscreen } from "zois-core/ui";
 import { modStorage, DeviousPadlockProfile, syncStorage, type SavedItem } from "modules/storage";
 import {
+    announceSyncedPadlocks,
     BasePadlock,
     basePadlockMinimumRole,
     canManageMemberNumbers,
@@ -1424,11 +1425,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     };
                                 } else if (!this.syncingSelectedProfile.settings && this.combinationToLock.wasChanged) {
                                     config.combinationToLock = {
-                                        type: this.combinationToLock.type,
-                                        value: this.combinationToLock.value
-                                    };
-                                }
-
+                                let appliedChanges = true;
                                 if (this.target.IsPlayer()) {
                                     const localConfig = cloneDeep(this.syncingSelectedProfile.padlockSettings);
                                     if (!this.syncingSelectedProfile.settings && this.combinationToLock.wasChanged) {
@@ -1441,7 +1438,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                             };
                                         }
                                     }
-                                    syncPadlockConfigurationWithItemGroups(this.zoneNamesToSync as AssetGroupItemName[], localConfig);
+                                    const changedGroups = syncPadlockConfigurationWithItemGroups(this.zoneNamesToSync as AssetGroupItemName[], localConfig);
+                                    appliedChanges = changedGroups.length > 0;
+                                    announceSyncedPadlocks(Player, Player, changedGroups);
                                 } else {
                                     // Always address sync packets strictly to this.target.MemberNumber
                                     messagesManager.sendPacket<SyncPadlockMessageDto>("syncPadlockConfigurations", {
@@ -1452,7 +1451,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 }
                                 this.exit();
                                 toastsManager.success({
-                                    message: getText("toasts.profile_applied"),
+                                    message: appliedChanges
+                                        ? getText("toasts.profile_applied")
+                                        : "Selected padlocks already match this configuration",
                                     duration: 3000
                                 });
                             }
