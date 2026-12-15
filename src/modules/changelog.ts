@@ -12,7 +12,8 @@ export const CHANGELOG_ENTRIES: ChangelogSection[] = [
             "Added a compact chat action message when syncing Devious Padlocks, listing all actually modified items (no message is posted if nothing changed).",
             "Added a multi-line Hint field (up to 500 characters) for both Password and PIN padlocks, automatically hidden from the wearer while blind.",
             "Added an optional Multi-Step Unlock (2FA) toggle requiring BOTH unlock permission and the Password/PIN to unlock (the lock creator remains exempt).",
-            "You can now place new Devious Padlocks remotely via Remote Control (/connect) if you have permission to lock the target."
+            "You can now place new Devious Padlocks remotely via Remote Control (/connect) if you have permission to lock the target.",
+            "Added a silent background update checker (for Experimental DOGS builds only) that notifies you once when a newer release is live."
         ]
     },
     {
