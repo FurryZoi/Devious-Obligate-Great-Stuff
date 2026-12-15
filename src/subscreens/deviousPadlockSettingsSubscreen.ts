@@ -109,7 +109,15 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
     private currentSyncConfigName!: string;
     private generalKeyDownListener: ((e: KeyboardEvent) => void) | null = null;
     private syncingClickListener: ((e: MouseEvent) => void) | null = null;
+    private activeTabResizeListener: (() => void) | null = null;
     private memberNumberInputElement: HTMLInputElement | null = null;
+
+    private clearActiveTabResizeListener(): void {
+        if (this.activeTabResizeListener) {
+            window.removeEventListener("resize", this.activeTabResizeListener);
+            this.activeTabResizeListener = null;
+        }
+    }
 
     private canEdit = (): boolean => {
         if (this.mode === "edit-sync-config" || this.itemGroupName === undefined) return true;
@@ -820,7 +828,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         }
 
                         if (this.mode === "inspect-padlock" && typeof this.padlockSettings.combination?.hash === "string") {
-                            this.createText({
+                            const enterCombinationLabel = this.createText({
                                 text: multiStepActive
                                     ? `${getText("settings.devious_padlock_editor.enter_combination")} (2FA: Key + Code)`
                                     : getText("settings.devious_padlock_editor.enter_combination"),
@@ -919,7 +927,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 const wearerIsBlind = this.target.IsPlayer() && isPlayerCurrentlyBlind();
                                 const hintContainer = this.createContainer({
                                     x: 1050,
-                                    y: 440,
+                                    y: 448,
                                     width: 750,
                                     height: 225
                                 });
@@ -939,14 +947,15 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 hintHeader.style.alignItems = "center";
                                 hintHeader.style.justifyContent = "space-between";
                                 hintHeader.style.fontWeight = "bold";
-                                hintHeader.style.fontSize = "0.9em";
+                                hintHeader.style.fontSize = "0.82em";
+                                hintHeader.style.lineHeight = "1.2";
                                 hintHeader.style.color = "#111827";
                                 hintHeader.textContent = "Hint";
 
                                 if (wearerIsBlind) {
                                     const blindBadge = document.createElement("span");
                                     blindBadge.textContent = "Hidden while blind";
-                                    blindBadge.style.fontSize = "0.82em";
+                                    blindBadge.style.fontSize = "0.85em";
                                     blindBadge.style.color = "#b45309";
                                     blindBadge.style.fontWeight = "bold";
                                     hintHeader.appendChild(blindBadge);
@@ -958,9 +967,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 hintBody.style.overflowY = "auto";
                                 hintBody.style.whiteSpace = "pre-wrap";
                                 hintBody.style.wordBreak = "break-word";
-                                hintBody.style.fontSize = "0.88em";
-                                hintBody.style.lineHeight = "1.45";
-                                hintBody.style.padding = "6px 8px";
+                                hintBody.style.fontSize = "1em";
+                                hintBody.style.lineHeight = "1.35";
+                                hintBody.style.padding = "8px 10px";
                                 hintBody.style.border = "1px solid #d1d5db";
                                 hintBody.style.borderRadius = "4px";
                                 hintBody.style.background = wearerIsBlind ? "#e5e7eb" : "#f9fafb";
@@ -975,6 +984,20 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
 
                                 hintContainer.appendChild(hintHeader);
                                 hintContainer.appendChild(hintBody);
+
+                                // Match the General tab's normal text size dynamically (including on window resize)
+                                const syncHintFontSize = () => {
+                                    const matchedSize =
+                                        enterCombinationLabel.style.fontSize ||
+                                        window.getComputedStyle(enterCombinationLabel).fontSize ||
+                                        "min(3.4vh, 1.7vw)";
+                                    hintContainer.style.fontSize = matchedSize;
+                                };
+                                syncHintFontSize();
+                                window.requestAnimationFrame(syncHintFontSize);
+                                this.clearActiveTabResizeListener();
+                                this.activeTabResizeListener = () => window.requestAnimationFrame(syncHintFontSize);
+                                window.addEventListener("resize", this.activeTabResizeListener);
                             }
                         }
 
@@ -982,13 +1005,14 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             this.createText({
                                 text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}`,
                                 x: 1050,
-                                y: 690,
+                                y: 695,
                                 width: 750
                             });
                         }
                     },
                     unload: () => {
                         if (this.generalKeyDownListener) window.removeEventListener("keydown", this.generalKeyDownListener);
+                        this.clearActiveTabResizeListener();
                     }
                 },
                 {
@@ -1044,7 +1068,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         const multiStepCheckboxEl = this.createCheckbox({
                             text: "Multi-step unlock (key + code; creator exempt)",
                             x: 100,
-                            y: 430,
+                            y: 432,
                             width: 850,
                             isChecked: Boolean(this.padlockSettings.multiStepUnlock),
                             isDisabled: () => !this.canEdit(),
@@ -1053,19 +1077,19 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             }
                         });
 
-                        this.createText({
+                        const hintLabel = this.createText({
                             text: `Hint for Password / PIN (optional, max ${MAX_COMBINATION_HINT_LENGTH} chars):`,
                             x: 100,
-                            y: 505,
+                            y: 500,
                             width: 850,
                             fontSize: 2.8
                         });
 
                         const hintInput = this.createInput({
                             x: 100,
-                            y: 550,
+                            y: 544,
                             width: 850,
-                            height: 155,
+                            height: 162,
                             textArea: true,
                             value: this.padlockSettings.combinationHint ?? "",
                             placeholder: "Optional hint or riddle for Password / PIN (hidden from wearer while blind)...",
@@ -1087,6 +1111,29 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         hintInput.addEventListener("keydown", stopHintKeys);
                         hintInput.addEventListener("keypress", stopHintKeys);
                         hintInput.addEventListener("keyup", stopHintKeys);
+
+                        // Scale Multi-step unlock text (and hint textarea) to match the compact Hint label so nothing wraps/overlaps
+                        const syncLockingTabFontSizes = () => {
+                            const compactSize =
+                                hintLabel.style.fontSize ||
+                                window.getComputedStyle(hintLabel).fontSize ||
+                                "min(2.4vh, 1.2vw)";
+                            if (multiStepCheckboxEl) {
+                                multiStepCheckboxEl.style.fontSize = compactSize;
+                                multiStepCheckboxEl.style.alignItems = "center";
+                                multiStepCheckboxEl.querySelectorAll<HTMLElement>("span, p, label, div").forEach((el) => {
+                                    el.style.fontSize = compactSize;
+                                    el.style.lineHeight = "1.2";
+                                });
+                            }
+                            hintInput.style.fontSize = compactSize;
+                            hintInput.style.lineHeight = "1.35";
+                        };
+                        syncLockingTabFontSizes();
+                        window.requestAnimationFrame(syncLockingTabFontSizes);
+                        this.clearActiveTabResizeListener();
+                        this.activeTabResizeListener = () => window.requestAnimationFrame(syncLockingTabFontSizes);
+                        window.addEventListener("resize", this.activeTabResizeListener);
 
                         this.createButton({
                             text: getText("common.reset"),
@@ -1211,6 +1258,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             withBackground: true,
                             padding: 2
                         });
+                    },
+                    unload: () => {
+                        this.clearActiveTabResizeListener();
                     }
                 },
                 {
@@ -1639,6 +1689,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
     }
 
     public onExit() {
+        this.clearActiveTabResizeListener();
         if (this.mode === "inspect-padlock") {
             if (ChatRoomData !== null) CommonSetScreen("Online", "ChatRoom");
             else CommonSetScreen("Room", "MainHall");
