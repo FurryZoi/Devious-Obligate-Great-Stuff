@@ -20,6 +20,7 @@ import { smartGetItemName } from "zois-core/wardrobe";
 export let remoteControlIsInteracting: boolean = false;
 let remoteControlTargetMemberNumber: number | null = null;
 let remoteControlTargetOnlineId: string | null = null;
+let remoteControlSandboxCharacter: Character | null = null;
 const remoteControlNewDeviousPadlockGroups = new Set<AssetGroupItemName>();
 
 export const getRemoteControlTargetMemberNumber = (): number | null => remoteControlTargetMemberNumber;
@@ -38,6 +39,16 @@ export const setRemoteControlIsInteracting = (value: boolean) => {
 		remoteControlTargetMemberNumber = null;
 		remoteControlTargetOnlineId = null;
 		remoteControlNewDeviousPadlockGroups.clear();
+		if (remoteControlSandboxCharacter) {
+			try {
+				if (typeof CharacterDelete === "function") {
+					CharacterDelete(remoteControlSandboxCharacter);
+				}
+			} catch {
+				// Ignore cleanup errors if CharacterDelete is unavailable
+			}
+			remoteControlSandboxCharacter = null;
+		}
 	}
 };
 export const remoteControlControllers: number[] = [];
@@ -414,12 +425,12 @@ export function loadRemoteControl(): void {
 	});
 
 	safeHookOptional("DialogDraw", HookPriority.OBSERVE, (args, next) => {
-		if (!CurrentCharacter?.Canvas?.getContext("2d") || !CurrentCharacter?.CanvasBlink?.getContext("2d")) return next(args);
-		if (!remoteControlIsInteracting) return next(args);
+		if (!remoteControlIsInteracting || !CurrentCharacter) return next(args);
 		next(args);
-		CurrentCharacter.Canvas.getContext("2d")!.globalAlpha = 1.0;
-		CurrentCharacter.CanvasBlink.getContext("2d")!.globalAlpha = 1.0;
-		CharacterAppearanceBuildCanvas(CurrentCharacter);
+		const ctx = CurrentCharacter.Canvas?.getContext("2d");
+		const blinkCtx = CurrentCharacter.CanvasBlink?.getContext("2d");
+		if (ctx) ctx.globalAlpha = 1.0;
+		if (blinkCtx) blinkCtx.globalAlpha = 1.0;
 	});
 
 	CommandCombine({
@@ -478,34 +489,99 @@ export function loadRemoteControl(): void {
 			if (CurrentScreen !== "ChatRoom") CommonSetScreen("Online", "ChatRoom");
 
 			try {
-				// Ensure required fields like ID and MemberNumber are always populated before CharacterLoadOnline runs
-				const safeBundle = {
-					...response.data.bundle,
-					ID: resolveSafeOnlineId(targetNumber, (response.data.bundle as { ID?: unknown }).ID),
-					MemberNumber: response.data.bundle.MemberNumber ?? targetNumber,
-					AssetFamily: response.data.bundle.AssetFamily ?? "Female3DCG",
-					Appearance: Array.isArray(response.data.bundle.Appearance) ? response.data.bundle.Appearance : []
-				} as ServerAccountDataSynced;
-
-				const C = CharacterLoadOnline(safeBundle, targetNumber);
-				if (response.data.dogsStorage && typeof response.data.dogsStorage === "object") {
-					C.DOGS = response.data.dogsStorage;
-					applyReceivedLockFlags(C, C.DOGS);
+				// Clean up any leftover sandbox character from a previous /connect session
+				if (remoteControlSandboxCharacter) {
+					try {
+						if (typeof CharacterDelete === "function") {
+							CharacterDelete(remoteControlSandboxCharacter);
+						}
+					} catch {
+						// Ignore cleanup errors
+					}
+					remoteControlSandboxCharacter = null;
 				}
-				remoteControlNewDeviousPadlockGroups.clear();
+
+				const rawBundle = response.data.bundle as unknown as Record<string, unknown>;
+				const sandboxOnlineId = `DOGS_RC_${targetNumber}_${Date.now()}`;
+				const safeAppearance = Array.isArray(response.data.bundle.Appearance)
+					? response.data.bundle.Appearance
+					: [];
+
+				// Use a completely isolated character with a unique sandbox ID instead of CharacterLoadOnline,
+				// so we NEVER overwrite the real target character in ChatRoomCharacter (which stripped WCE/BCX/DOGS head icons).
+				const C = CharacterCreate(
+					response.data.bundle.AssetFamily ?? "Female3DCG",
+					CharacterType.ONLINE,
+					sandboxOnlineId
+				);
+				const charAny = C as unknown as Record<string, unknown>;
+				C.ID = sandboxOnlineId;
+				C.OnlineID = sandboxOnlineId;
+				C.MemberNumber = response.data.bundle.MemberNumber ?? targetNumber;
+				C.Name = response.data.bundle.Name ?? `Member ${targetNumber}`;
+				C.Nickname = response.data.bundle.Nickname ?? "";
+				C.Owner = response.data.bundle.Owner ?? "";
+				C.Ownership = response.data.bundle.Ownership ?? null;
+				C.Lovership = Array.isArray(response.data.bundle.Lovership) ? response.data.bundle.Lovership : [];
+				C.WhiteList = Array.isArray(response.data.bundle.WhiteList) ? response.data.bundle.WhiteList : [];
+				C.BlackList = Array.isArray(response.data.bundle.BlackList) ? response.data.bundle.BlackList : [];
+				C.AllowedInteractions = response.data.bundle.AllowedInteractions ?? response.data.bundle.ItemPermission ?? 0;
+				charAny.ItemPermission = response.data.bundle.ItemPermission ?? C.AllowedInteractions;
+				C.OnlineSharedSettings = response.data.bundle.OnlineSharedSettings;
+				C.LabelColor = response.data.bundle.LabelColor;
+				C.Title = response.data.bundle.Title;
+				C.Difficulty = response.data.bundle.Difficulty;
+				C.ArousalSettings = response.data.bundle.ArousalSettings;
+				C.Description = response.data.bundle.Description ?? "";
+				C.Creation = response.data.bundle.Creation;
+				C.Reputation = Array.isArray(response.data.bundle.Reputation) ? response.data.bundle.Reputation : [];
+				C.ActivePose = Array.isArray(response.data.bundle.ActivePose) ? [...response.data.bundle.ActivePose] : [];
+				charAny.BlockItems = rawBundle.BlockItems ?? {};
+				charAny.LimitedItems = rawBundle.LimitedItems ?? {};
+				charAny.FavoriteItems = {};
+				charAny.Inventory = [];
+
+				// Unpack target's item permissions into C.PermissionItems when supported by this BC version
+				const unpackPermissionsFn = (window as unknown as {
+					ServerUnpackItemPermissions?: (blockItems: unknown, limitedItems: unknown) => unknown
+				}).ServerUnpackItemPermissions;
+				if (typeof unpackPermissionsFn === "function") {
+					try {
+						const unpacked = unpackPermissionsFn(rawBundle.BlockItems, rawBundle.LimitedItems);
+						if (CommonIsObject(unpacked)) {
+							charAny.PermissionItems = unpacked;
+						}
+					} catch {
+						// Ignore if ServerUnpackItemPermissions signature differs in a future BC version
+					}
+				}
+
+				ServerAppearanceLoadFromBundle(C, C.AssetFamily, safeAppearance, targetNumber);
+
+				// Attach the target's DOGS settings & mark existing Devious Padlocks on the sandbox character
+				if (response.data.dogsStorage) {
+					C.DOGS = response.data.dogsStorage;
+					applyReceivedLockFlags(C, response.data.dogsStorage);
+				}
+
+				// Build the character's canvas ONCE on open instead of every frame in DialogDraw
+				CharacterRefresh(C, false);
+				if (typeof CharacterAppearanceBuildCanvas === "function") {
+					CharacterAppearanceBuildCanvas(C);
+				}
+
+				remoteControlSandboxCharacter = C;
 				remoteControlTargetMemberNumber = targetNumber;
-				remoteControlTargetOnlineId = safeBundle.ID;
+				remoteControlTargetOnlineId = sandboxOnlineId;
+				remoteControlNewDeviousPadlockGroups.clear();
 				setRemoteControlIsInteracting(true);
 				ChatRoomFocusCharacter(C);
-				if (!C.AllowItem) C.AllowItem = true;
-				DialogChangeMode("items");
-				DialogChangeFocusToGroup(C, "ItemArms");
 			} catch (error) {
+				logger.error("Failed to open remote control session:", error);
 				setRemoteControlIsInteracting(false);
-				logger.error("Failed to open remote control character dialog:", error);
 				toastsManager.error({
-					title: "Remote control failed",
-					message: "Could not open target character menu. Check browser console for details.",
+					title: "Remote Control Error",
+					message: "Could not load remote character appearance.",
 					duration: 6000
 				});
 			}
