@@ -1,4 +1,9 @@
-import { modStorage } from "./storage";
+import {
+	applyReceivedLockFlags,
+	buildPublicSyncStorage,
+	ModStorage,
+	modStorage
+} from "./storage";
 import {
 	applyRemoteControlAppearanceUpdate,
 	isImmersiveModeEnabled,
@@ -15,11 +20,24 @@ import { smartGetItemName } from "zois-core/wardrobe";
 export let remoteControlIsInteracting: boolean = false;
 let remoteControlTargetMemberNumber: number | null = null;
 let remoteControlTargetOnlineId: string | null = null;
+const remoteControlNewDeviousPadlockGroups = new Set<AssetGroupItemName>();
+
+export const getRemoteControlTargetMemberNumber = (): number | null => remoteControlTargetMemberNumber;
+
+export const markRemoteControlDeviousPadlock = (groupName: AssetGroupItemName): void => {
+	remoteControlNewDeviousPadlockGroups.add(groupName);
+};
+
+export const unmarkRemoteControlDeviousPadlock = (groupName: AssetGroupItemName): void => {
+	remoteControlNewDeviousPadlockGroups.delete(groupName);
+};
+
 export const setRemoteControlIsInteracting = (value: boolean) => {
 	remoteControlIsInteracting = value;
 	if (!value) {
 		remoteControlTargetMemberNumber = null;
 		remoteControlTargetOnlineId = null;
+		remoteControlNewDeviousPadlockGroups.clear();
 	}
 };
 export const remoteControlControllers: number[] = [];
@@ -201,7 +219,8 @@ export function loadRemoteControl(): void {
 				Title: Player.Title,
 				WhiteList: Player.WhiteList.includes(senderNumber) ? [senderNumber] : [],
 				Appearance: ServerAppearanceBundle(Player.Appearance),
-			} as ServerAccountDataSynced
+			} as ServerAccountDataSynced,
+			dogsStorage: buildPublicSyncStorage()
 		};
 	});
 
@@ -219,8 +238,11 @@ export function loadRemoteControl(): void {
 
 		const beforeFullBundle = JSON.stringify(ServerAppearanceBundle(Player.Appearance));
 		const beforeItems = snapshotItemSlots(Player);
+		const newDeviousPadlockGroups = Array.isArray(data.newDeviousPadlockGroups)
+			? (data.newDeviousPadlockGroups.filter((g: unknown): g is AssetGroupItemName => typeof g === "string"))
+			: [];
 
-		applyRemoteControlAppearanceUpdate(senderNumber, data.bundle);
+		applyRemoteControlAppearanceUpdate(senderNumber, data.bundle, newDeviousPadlockGroups);
 
 		const afterFullBundle = JSON.stringify(ServerAppearanceBundle(Player.Appearance));
 		const afterItems = snapshotItemSlots(Player);
@@ -346,7 +368,8 @@ export function loadRemoteControl(): void {
 					type: "beep",
 					message: "remoteControlUpdate",
 					data: {
-						bundle: ServerAppearanceBundle(C.Appearance)
+						bundle: ServerAppearanceBundle(C.Appearance),
+						newDeviousPadlockGroups: [...remoteControlNewDeviousPadlockGroups]
 					},
 					target: C.MemberNumber!
 				});
@@ -425,6 +448,7 @@ export function loadRemoteControl(): void {
 			const response = await messagesManager.sendRequest<{
 				rejectReason?: string
 				bundle?: ServerAccountDataSynced
+				dogsStorage?: ModStorage
 			}>({
 				type: "beep",
 				message: "remoteControlConnect",
@@ -464,6 +488,11 @@ export function loadRemoteControl(): void {
 				} as ServerAccountDataSynced;
 
 				const C = CharacterLoadOnline(safeBundle, targetNumber);
+				if (response.data.dogsStorage && typeof response.data.dogsStorage === "object") {
+					C.DOGS = response.data.dogsStorage;
+					applyReceivedLockFlags(C, C.DOGS);
+				}
+				remoteControlNewDeviousPadlockGroups.clear();
 				remoteControlTargetMemberNumber = targetNumber;
 				remoteControlTargetOnlineId = safeBundle.ID;
 				setRemoteControlIsInteracting(true);
