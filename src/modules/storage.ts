@@ -123,7 +123,7 @@ function migrateLegacyPadlockConfig(config: Record<string, any>, withItemData = 
  * Strips private profiles (preventing plaintext combination leaks) and heavy local restore
  * fields so large outfits with many locks stay well within BC's hidden message size limit.
  */
-function buildPublicSyncStorage(): ModStorage {
+export function buildPublicSyncStorage(): ModStorage {
     const publicItemGroups: Partial<Record<AssetGroupItemName, DeviousPadlockSettings>> = {};
     const sourceGroups = modStorage?.deviousPadlock?.itemGroups ?? {};
 
@@ -169,7 +169,7 @@ function buildPublicSyncStorage(): ModStorage {
     };
 }
 
-function applyReceivedLockFlags(sender: Character, storage: ModStorage): void {
+export function applyReceivedLockFlags(sender: Character, storage: ModStorage): void {
     const itemGroups = storage?.deviousPadlock?.itemGroups;
     if (!itemGroups || !Array.isArray(sender?.Appearance)) return;
     for (const item of sender.Appearance) {
