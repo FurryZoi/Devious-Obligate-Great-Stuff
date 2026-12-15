@@ -7,6 +7,12 @@ export interface ChangelogSection {
 
 export const CHANGELOG_ENTRIES: ChangelogSection[] = [
     {
+        title: "Experimental 1.05-beta",
+        items: [
+            "Added a compact chat action message when syncing Devious Padlocks, listing all actually modified items (no message is posted if nothing changed)."
+        ]
+    },
+    {
         title: "Experimental 1.04",
         items: [
             "Expanded Immersive Mode: locks Devious Padlocks, preset Minimum Role, Remote Control (same role + Notify Others), and the golden room icon.",
