@@ -1233,54 +1233,6 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         });
 
                         this.createText({
-                            text: getText("settings.devious_padlock_editor.unlock_time"),
-                            x: 1050,
-                            y: 195,
-                            width: 850,
-                            withBackground: true,
-                            padding: 2
-                        });
-
-                        let unlockTimeValue = "";
-                        if (this.padlockSettings.unlockTime) {
-                            const utcUnlockTime = new Date(this.padlockSettings.unlockTime);
-                            const localUnlockTime = new Date(utcUnlockTime.getTime() - (utcUnlockTime.getTimezoneOffset() * 60000));
-                            unlockTimeValue = localUnlockTime.toISOString().slice(0, 16);
-                        }
-                        const unlockTime = this.createInput({
-                            x: 1050,
-                            y: 265,
-                            width: 580,
-                            padding: 2,
-                            placeholder: getText("settings.devious_padlock_editor.time_placeholder"),
-                            value: unlockTimeValue,
-                            onChange: () => {
-                                this.padlockSettings.unlockTime = unlockTime.value
-                                    ? new Date(unlockTime.value).toISOString()
-                                    : "";
-                            },
-                            isDisabled: () => !this.canEdit()
-                        });
-                        unlockTime.setAttribute("type", "datetime-local");
-
-                        this.createButton({
-                            text: getText("common.reset"),
-                            x: 1650,
-                            y: 265,
-                            width: 250,
-                            padding: 2,
-                            isDisabled: () => !this.canEdit(),
-                            onClick: () => {
-                                toastsManager.success({
-                                    message: getText("toasts.timer_reset"),
-                                    duration: 3500
-                                });
-                                this.padlockSettings.unlockTime = "";
-                                unlockTime.value = "";
-                            }
-                        });
-
-                        this.createText({
                             text: getText("settings.devious_padlock_editor.base_lock"),
                             x: 100,
                             y: 730,
