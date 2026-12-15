@@ -7,7 +7,14 @@ import { getCurrentSubscreen, setSubscreen } from "zois-core/ui";
 import deviousPadlockImage from "images/devious-padlock.png";
 import { cloneDeep, isEqual } from "lodash-es";
 import { DeviousPadlockSettingsSubscreen } from "subscreens/deviousPadlockSettingsSubscreen";
-import { RemoteConnectMinimumRole, remoteControlIsInteracting } from "./remoteControl";
+import {
+	getRemoteControlTargetMemberNumber,
+	markRemoteControlDeviousPadlock,
+	RemoteConnectMinimumRole,
+	remoteControlIsInteracting,
+	unmarkRemoteControlDeviousPadlock
+} from "./remoteControl";
+import { toastsManager } from "zois-core/toasts";
 import { smartGetItemName } from "zois-core/wardrobe";
 import { SyncPadlockMessageDto } from "dto/syncPadlockMessageDto";
 import { UpdatePadlockMessageDto } from "dto/updatePadlockMessageDto";
@@ -148,6 +155,15 @@ const SELECTIVE_REMOTE_REMOVAL_COMMANDS = new Set<string>([
 	"/release", "/totalrelease", "/unlock", "/untie", "/free",
 	"/unrestrain", "/unbind", "/releaseall", "/unlockall", "/removelocks"
 ]);
+
+/**
+ * Returns true when `target` is the temporary remote character currently opened via /connect.
+ */
+function isRemoteControlTargetCharacter(target: Character | null | undefined): boolean {
+	if (!remoteControlIsInteracting || !target) return false;
+	const remoteTargetNum = getRemoteControlTargetMemberNumber();
+	return remoteTargetNum !== null && target.MemberNumber === remoteTargetNum;
+}
 
 /**
  * Marks internal DOGS unlock/restore operations so our cheat-button blocker never blocks DOGS itself.
@@ -1675,6 +1691,15 @@ export async function inspectDeviousPadlock(): Promise<void> {
 	const focusGroup = target?.FocusGroup;
 	if (!target || !focusGroup) return;
 
+	if (isRemoteControlTargetCharacter(target)) {
+		toastsManager.error({
+			title: "Remote Control",
+			message: "Close Remote Control (Back) to save locks — padlock inspection is only available in the same room.",
+			duration: 4500
+		});
+		return;
+	}
+
 	const groupName = focusGroup.Name as AssetGroupItemName;
 	isOpeningInspectScreen = true;
 	try {
@@ -2455,10 +2480,12 @@ export async function changePadlockSettings(
  * Applies an incoming DOGS Remote Control appearance bundle cleanly:
  * - Authorized keyholders (even from another room) can modify or unlock Devious Padlocks without false anti-cheat alerts.
  * - Unauthorized remote controllers still have protected Devious Padlock slots restored automatically.
+ * - Newly placed Devious Padlocks from /connect are validated against put permissions and registered cleanly.
  */
 export function applyRemoteControlAppearanceUpdate(
 	senderNumber: number,
-	bundle: Parameters<typeof ServerAppearanceLoadFromBundle>[2]
+	bundle: Parameters<typeof ServerAppearanceLoadFromBundle>[2],
+	newDeviousPadlockGroups: AssetGroupItemName[] = []
 ): void {
 	runDogsInternalAction(() => {
 		ServerAppearanceLoadFromBundle(
@@ -2469,6 +2496,40 @@ export function applyRemoteControlAppearanceUpdate(
 		);
 		const roomSender = getPlayer(senderNumber) ?? null;
 		checkDeviousPadlocks(roomSender, false, senderNumber);
+
+		let registeredNewLocks = false;
+		if (
+			modStorage.deviousPadlock?.state &&
+			!deviousPadlockTriggerCooldown.state &&
+			Array.isArray(newDeviousPadlockGroups) &&
+			newDeviousPadlockGroups.length > 0
+		) {
+			const uniqueNewGroups = [...new Set(newDeviousPadlockGroups)];
+			for (const groupName of uniqueNewGroups) {
+				const group = AssetGroupGet("Female3DCG", groupName);
+				if (!group || !group.IsItem()) continue;
+				if (modStorage.deviousPadlock?.itemGroups?.[groupName]) continue;
+				if (!canPutDeviousPadlockByMemberNumber(groupName, senderNumber, Player)) continue;
+
+				const item = InventoryGet(Player, groupName);
+				const lockedBy = item?.Property?.LockedBy;
+				const isBaseLock = !!lockedBy && Object.values(BasePadlock).includes(lockedBy as BasePadlock);
+				if (!item || !isBaseLock) continue;
+
+				item.Property ??= {};
+				item.Property.IsDeviousLock = true;
+				(item.Property as Record<string, unknown>).HonestLock = HONEST_LOCK_MARKER;
+				item.Property.LockMemberNumber = senderNumber;
+				registerDeviousPadlockInModStorage(groupName, senderNumber);
+				registeredNewLocks = true;
+			}
+		}
+
+		if (registeredNewLocks) {
+			CharacterRefresh(Player, false);
+			syncStorage();
+		}
+
 		refreshProtectedItemsCache(Player);
 		suppressSelfSyncUntil = Date.now() + 2500;
 		if (ServerPlayerIsInChatRoom()) {
@@ -3490,6 +3551,11 @@ export async function loadDeviousPadlock(): Promise<void> {
 					unsyncItemGroups([groupName], false);
 					syncStorage();
 				}
+			} else if (isRemoteControlTargetCharacter(target) && groupName) {
+				unmarkRemoteControlDeviousPadlock(groupName);
+				if (target.DOGS?.deviousPadlock?.itemGroups?.[groupName]) {
+					delete target.DOGS.deviousPadlock.itemGroups[groupName];
+				}
 			}
 		}
 		return next(args);
@@ -3764,6 +3830,20 @@ export async function loadDeviousPadlock(): Promise<void> {
 						const ownerId = Number.isInteger(parsedOwner) ? parsedOwner : Player.MemberNumber;
 						registerDeviousPadlockInModStorage(groupName, ownerId);
 						syncStorage();
+					} else if (isRemoteControlTargetCharacter(C)) {
+						const parsedOwner = Number(MemberNumber ?? Player.MemberNumber);
+						const ownerId = Number.isInteger(parsedOwner) ? parsedOwner : Player.MemberNumber;
+						markRemoteControlDeviousPadlock(groupName);
+						if (C.DOGS) {
+							C.DOGS.deviousPadlock ??= {};
+							C.DOGS.deviousPadlock.itemGroups ??= {};
+							C.DOGS.deviousPadlock.itemGroups[groupName] = {
+								item: { name: targetItemAfter.Asset.Name },
+								owner: ownerId,
+								lockTag: HONEST_LOCK_MARKER,
+								lockedAt: new Date().toISOString()
+							};
+						}
 					} else if (C.DOGS) {
 						messagesManager.sendPacket("putDeviousPadlock", {
 							groupName,
