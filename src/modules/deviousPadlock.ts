@@ -26,6 +26,7 @@ import { RemovePadlockMessageDto } from "src/dto/removePadlockMessageDto";
 
 // Internal marker for all locks created with Experimental 1.01+ so legacy locks can be safely identified and cleaned up
 export const HONEST_LOCK_MARKER = "Honest Lock";
+export const MAX_COMBINATION_HINT_LENGTH = 500;
 
 export const deviousPadlock: AssetDefinition.Item = {
 	Effect: [],
@@ -75,6 +76,8 @@ export interface DeviousPadlockUpdateData {
 		value: string
 	}
 	combinationToUnlock?: string
+	combinationHint?: DeviousPadlockSettings["combinationHint"]
+	multiStepUnlock?: DeviousPadlockSettings["multiStepUnlock"]
 }
 
 export interface DeviousPadlockSettings {
@@ -93,6 +96,8 @@ export interface DeviousPadlockSettings {
 		type: "PIN-Code" | "password"
 		hash: string
 	}
+	combinationHint?: string
+	multiStepUnlock?: boolean
 }
 
 export type SyncablePadlockConfig = Omit<DeviousPadlockSettings, "item" | "owner" | "lockTag" | "lockedAt">;
@@ -511,7 +516,7 @@ function canBypassBaseLockRestrictionForItem(
 	// when the actor is actually allowed to unlock the padlock (lock creator, Owner, or Lover).
 	// For the worn item itself, allow any DOGS keyholder (including Member Numbers) so state editing works.
 	if (item.Asset?.IsLock) {
-		return canUnlockPadlock(groupName, Player, target);
+		return canDirectUnlockPadlock(groupName, Player, target);
 	}
 	return hasKeyToPadlock(groupName, Player, target);
 }
@@ -566,7 +571,25 @@ function isGroupProtectedFromCheatButtons(
 	}
 	const settings = getPadlockSettings(target, groupName);
 	if (!settings?.preventCheatButtons) return false;
-	return !canUnlockPadlock(groupName, Player, target);
+	return !canDirectUnlockPadlock(groupName, Player, target);
+}
+
+function isGroupProtectedFromCheatCommands(
+	groupName: AssetGroupItemName | undefined,
+	target: Character = Player
+): boolean {
+	if (!groupName || !target) return false;
+	if (target.IsPlayer()) {
+		if (!modStorage.deviousPadlock?.state || deviousPadlockTriggerCooldown.state) return false;
+		if (!modStorage.deviousPadlock.itemGroups?.[groupName]) return false;
+	} else {
+		if (!target.DOGS?.deviousPadlock?.state) return false;
+		if (!target.DOGS.deviousPadlock.itemGroups?.[groupName]) return false;
+	}
+	const settings = getPadlockSettings(target, groupName);
+	if (!settings?.preventCheatCommands) return false;
+	if (target.IsPlayer()) return true;
+	return !canDirectUnlockPadlock(groupName, Player, target);
 }
 
 function isGroupProtectedFromCheatCommands(
@@ -910,7 +933,7 @@ function hasPreventCheatCommandsActive(target: Character = Player, actor: Charac
 		const groupName = rawGroup as AssetGroupItemName;
 		if (
 			getPadlockSettings(target, groupName)?.preventCheatCommands &&
-			!canUnlockPadlock(groupName, actor, target)
+			!canDirectUnlockPadlock(groupName, actor, target)
 		) {
 			return true;
 		}
@@ -2014,6 +2037,61 @@ export function canUnlockPadlock(groupName: AssetGroupItemName, target1: Charact
 }
 
 /**
+ * Returns true when Multi-Step Unlock (2FA) is actively enforced on the given padlock
+ * (both enabled AND a password/PIN combination is actually configured).
+ */
+export function isMultiStepUnlockActive(
+	settings: Pick<DeviousPadlockSettings, "multiStepUnlock" | "combination"> | null | undefined
+): boolean {
+	return Boolean(settings?.multiStepUnlock && typeof settings.combination?.hash === "string");
+}
+
+/**
+ * Sanitizes and clamps optional Password/PIN hints to keep ExtensionSettings compact.
+ */
+export function sanitizeCombinationHint(value: unknown): string {
+	if (typeof value !== "string") return "";
+	return value.replace(/\r\n/g, "\n").trim().slice(0, MAX_COMBINATION_HINT_LENGTH);
+}
+
+/**
+ * Returns true if the local player is currently blind (full blindness or normal/heavy blindfold,
+ * while light tints like sunglasses at blind level 1 still allow reading hints).
+ */
+export function isPlayerCurrentlyBlind(): boolean {
+	try {
+		if (typeof Player?.IsBlind === "function" && Player.IsBlind()) {
+			return true;
+		}
+		if (typeof Player?.GetBlindLevel === "function" && Player.GetBlindLevel() >= 2) {
+			return true;
+		}
+	} catch {
+		// Ignore if blindness helpers are unavailable
+	}
+	return false;
+}
+
+/**
+ * Checks whether target1 may directly unlock the padlock without entering a combination.
+ * When Multi-Step Unlock (2FA) is active, only the lock creator (owner) may unlock directly;
+ * all other authorized keyholders must also enter the password/PIN in the Inspect screen.
+ */
+export function canDirectUnlockPadlock(
+	groupName: AssetGroupItemName,
+	target1: Character,
+	target2: Character
+): boolean {
+	if (!canUnlockPadlock(groupName, target1, target2)) return false;
+	const settings = getPadlockSettings(target2, groupName);
+	if (!settings) return false;
+	if (isMultiStepUnlockActive(settings) && target1.MemberNumber !== settings.owner) {
+		return false;
+	}
+	return true;
+}
+
+/**
  * Checks padlock item-editing permission by MemberNumber even when the remote actor
  * (e.g. via /connect Remote Control) is not currently in the same chat room.
  */
@@ -2053,44 +2131,20 @@ export function hasKeyToPadlockByMemberNumber(
 }
 
 /**
- * Checks padlock unlock permission by MemberNumber even when the remote actor
- * (e.g. via /connect Remote Control) is not currently in the same chat room.
+ * Checks direct unlock permission by MemberNumber (respecting Multi-Step Unlock 2FA for non-creators).
  */
-export function canUnlockPadlockByMemberNumber(
+export function canDirectUnlockPadlockByMemberNumber(
 	groupName: AssetGroupItemName,
 	actorMemberNumber: number,
 	target: Character = Player
 ): boolean {
-	if (!Number.isInteger(actorMemberNumber)) return false;
-	const roomActor = actorMemberNumber === Player.MemberNumber ? Player : getPlayer(actorMemberNumber);
-	if (roomActor) {
-		return canUnlockPadlock(groupName, roomActor, target);
-	}
-	if (!target.IsPlayer()) return false;
-	const settings = getPadlockSettings(Player, groupName);
+	if (!canUnlockPadlockByMemberNumber(groupName, actorMemberNumber, target)) return false;
+	const settings = getPadlockSettings(target, groupName);
 	if (!settings) return false;
-
-	const baseLock = settings.baseLock ?? BasePadlock.EXCLUSIVE;
-	const owner = settings.owner;
-	const minimumRole = settings.minimumRole ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER;
-	const memberNumbers = settings.memberNumbers ?? [];
-
-	if (actorMemberNumber === owner) return true;
-	if (baseLock === BasePadlock.EXCLUSIVE && memberNumbers.includes(actorMemberNumber)) return true;
-	if (minimumRole === KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER) return actorMemberNumber !== Player.MemberNumber;
-
-	const isOwner = Player.IsOwnedByMemberNumber(actorMemberNumber);
-	const isLover = Player.IsLoverOfMemberNumber(actorMemberNumber);
-	const isFamily = Player.IsInFamilyOfMemberNumber(actorMemberNumber);
-	const isWhitelisted = Player.WhiteList.includes(actorMemberNumber);
-	const isOnFriendList = Player.FriendList.includes(actorMemberNumber);
-
-	if (minimumRole === KeyHolderMinimumRole.FRIEND) return isOnFriendList || isWhitelisted || isFamily || isLover || isOwner;
-	if (minimumRole === KeyHolderMinimumRole.WHITELIST) return isWhitelisted || isFamily || isLover || isOwner;
-	if (minimumRole === KeyHolderMinimumRole.FAMILY) return isFamily || isLover || isOwner;
-	if (minimumRole === KeyHolderMinimumRole.LOVER) return isLover || isOwner;
-	if (minimumRole === KeyHolderMinimumRole.OWNER) return isOwner;
-	return false;
+	if (isMultiStepUnlockActive(settings) && actorMemberNumber !== settings.owner) {
+		return false;
+	}
+	return true;
 }
 
 function canPutDeviousPadlockByMemberNumber(
@@ -2189,17 +2243,24 @@ export async function validatePadlockSettingsUpdate(from: Character, settings: D
 }> {
 	const currentPadlockSettings = getPadlockSettings(Player, padlockGroupName);
 	if (!modStorage.deviousPadlock?.itemGroups?.[padlockGroupName] || !currentPadlockSettings) return { valid: false };
-	if (typeof currentPadlockSettings.combination?.hash === "string" && typeof settings.combinationToUnlock === "string") {
-		if (
-			!canUnlockPadlock(padlockGroupName, from, Player) &&
-			(
-				await hashCombination(settings.combinationToUnlock) !==
-				currentPadlockSettings.combination.hash
-			)
-		) return { valid: false };
-	} else {
-		if (!canUnlockPadlock(padlockGroupName, from, Player)) return { valid: false };
+
+	const hasDirectAccess = canDirectUnlockPadlock(padlockGroupName, from, Player);
+	if (!hasDirectAccess) {
+		const hasValidCombination =
+			typeof currentPadlockSettings.combination?.hash === "string" &&
+			typeof settings.combinationToUnlock === "string" &&
+			(await hashCombination(settings.combinationToUnlock)) === currentPadlockSettings.combination.hash;
+
+		if (isMultiStepUnlockActive(currentPadlockSettings)) {
+			// Multi-Step Unlock (2FA): non-creator keyholders need BOTH unlock permission AND the valid code
+			if (!canUnlockPadlock(padlockGroupName, from, Player) || !hasValidCombination) {
+				return { valid: false };
+			}
+		} else if (!hasValidCombination) {
+			return { valid: false };
+		}
 	}
+
 	const data: DeviousPadlockUpdateData = {};
 	if (settings.combinationToLock !== undefined) {
 		const trimmedVal = settings.combinationToLock.value.trim();
@@ -2218,6 +2279,12 @@ export async function validatePadlockSettingsUpdate(from: Character, settings: D
 		) {
 			data.combinationToLock = settings.combinationToLock;
 		}
+	}
+	if (settings.combinationHint !== undefined) {
+		data.combinationHint = sanitizeCombinationHint(settings.combinationHint);
+	}
+	if (settings.multiStepUnlock !== undefined) {
+		data.multiStepUnlock = Boolean(settings.multiStepUnlock);
 	}
 	if (settings.minimumRole !== undefined && canSetKeyHolderMinimumRole(from, Player, settings.minimumRole)) {
 		data.minimumRole = settings.minimumRole;
@@ -2281,6 +2348,12 @@ async function buildValidatedSyncConfig(
 			hash: await hashCombination(validated.combinationToLock.value)
 		};
 	}
+	if (validated.combinationHint !== undefined && validated.combinationHint !== "") {
+		syncConfig.combinationHint = validated.combinationHint;
+	}
+	if (validated.multiStepUnlock) {
+		syncConfig.multiStepUnlock = true;
+	}
 	return syncConfig;
 }
 
@@ -2296,12 +2369,24 @@ export async function changePadlockSettings(
 	if (config.combinationToLock !== undefined) {
 		if (config.combinationToLock.value.trim() === "") {
 			delete modStorage.deviousPadlock.itemGroups[groupName].combination;
+			if (config.multiStepUnlock === undefined) {
+				delete modStorage.deviousPadlock.itemGroups[groupName].multiStepUnlock;
+			}
 		} else {
 			modStorage.deviousPadlock.itemGroups[groupName].combination = {
 				type: config.combinationToLock.type,
 				hash: await hashCombination(config.combinationToLock.value)
 			};
 		}
+	}
+	if (config.combinationHint !== undefined) {
+		const sanitizedHint = sanitizeCombinationHint(config.combinationHint);
+		if (sanitizedHint === "") delete modStorage.deviousPadlock.itemGroups[groupName].combinationHint;
+		else modStorage.deviousPadlock.itemGroups[groupName].combinationHint = sanitizedHint;
+	}
+	if (config.multiStepUnlock !== undefined) {
+		if (config.multiStepUnlock) modStorage.deviousPadlock.itemGroups[groupName].multiStepUnlock = true;
+		else delete modStorage.deviousPadlock.itemGroups[groupName].multiStepUnlock;
 	}
 	if (config.baseLock !== undefined) {
 		const item = InventoryGet(Player, groupName);
@@ -2498,8 +2583,8 @@ function checkDeviousPadlocks(
 							: (typeof sourceMemberNumber === "number" && hasKeyToPadlockByMemberNumber(groupName, sourceMemberNumber, Player));
 					const actorCanUnlock =
 						sourceCharacter !== null
-							? canUnlockPadlock(groupName, sourceCharacter, Player)
-							: (typeof sourceMemberNumber === "number" && canUnlockPadlockByMemberNumber(groupName, sourceMemberNumber, Player));
+							? canDirectUnlockPadlock(groupName, sourceCharacter, Player)
+							: (typeof sourceMemberNumber === "number" && canDirectUnlockPadlockByMemberNumber(groupName, sourceMemberNumber, Player));
 					const allowKeyholderChange = !padlockSame
 						? (actorCanUnlock && !forceRestore)
 						: actorCanEdit;
@@ -2812,7 +2897,9 @@ function normalizeSyncablePadlockConfig(config: SyncablePadlockConfig | null | u
 		unlockTime: config?.unlockTime?.trim() ?? "",
 		combination: config?.combination?.hash
 			? { type: config.combination.type, hash: config.combination.hash }
-			: null
+			: null,
+		combinationHint: sanitizeCombinationHint(config?.combinationHint),
+		multiStepUnlock: Boolean(config?.multiStepUnlock)
 	};
 }
 
@@ -3205,6 +3292,10 @@ export async function loadDeviousPadlock(): Promise<void> {
 
 		const currentSettings = getPadlockSettings(Player, groupName);
 		if (itemGroups[groupName] && currentSettings?.combination?.hash) {
+			if (isMultiStepUnlockActive(currentSettings) && !canUnlockPadlock(groupName, sender, Player)) {
+				logger.warn("Ignored removePadlock packet: Multi-Step Unlock requires unlock permission:", data);
+				return;
+			}
 			if (
 				await hashCombination(data.combination) ===
 				currentSettings.combination.hash
@@ -3247,7 +3338,7 @@ export async function loadDeviousPadlock(): Promise<void> {
 			if (isConfiguringLockedItemState(target, item)) {
 				return hasKeyToPadlock(itemGroupName, Player, target);
 			}
-			return canUnlockPadlock(itemGroupName, Player, target);
+			return canDirectUnlockPadlock(itemGroupName, Player, target);
 		}
 		return next(args);
 	});
@@ -3260,8 +3351,8 @@ export async function loadDeviousPadlock(): Promise<void> {
 
 	// Strict TOP-priority hook:
 	// 1) Grants state-editing access inside Extended Item screens for authorized keyholders (incl. Member Numbers on Owner/Lovers locks)
-	// 2) Grants unlock access for authorized unlockers (incl. lock creator, Owner, and Lovers on LoversPadlocks)
-	// 3) Strictly blocks unauthorized unlock when preventCheatButtons (or an active cheat command guard) is enabled on this slot
+	// 2) Grants direct unlock access for authorized unlockers (or lock creator when Multi-Step Unlock 2FA is active)
+	// 3) Strictly blocks direct unlock when Multi-Step Unlock (2FA) or preventCheatButtons/cheat-command protection applies
 	safeHookOptional("DialogCanUnlock", TOP_HOOK_PRIORITY, (args, next) => {
 		const [target, item] = args;
 		const itemGroupName = resolvePadlockGroupName(target, item);
@@ -3276,10 +3367,10 @@ export async function loadDeviousPadlock(): Promise<void> {
 				if (isConfiguringLockedItemState(target, item) && hasKeyToPadlock(itemGroupName, Player, target)) {
 					return true;
 				}
-				if (canUnlockPadlock(itemGroupName, Player, target)) {
+				if (canDirectUnlockPadlock(itemGroupName, Player, target)) {
 					return true;
 				}
-				if (isGroupProtectedNow(itemGroupName, target)) {
+				if (isMultiStepUnlockActive(settings) || isGroupProtectedNow(itemGroupName, target)) {
 					return false;
 				}
 			}
@@ -3332,7 +3423,7 @@ export async function loadDeviousPadlock(): Promise<void> {
 				wornItem &&
 				isDeviousLock(wornItem, target) &&
 				(wornItem.Property?.LockedBy === BasePadlock.LOVERS || settings.baseLock === BasePadlock.LOVERS) &&
-				canUnlockPadlock(focusGroup, Player, target)
+				canDirectUnlockPadlock(focusGroup, Player, target)
 			) {
 				return true;
 			}
@@ -3370,7 +3461,7 @@ export async function loadDeviousPadlock(): Promise<void> {
 			if (target?.IsPlayer() && groupName) {
 				if (
 					modStorage.deviousPadlock?.itemGroups?.[groupName] &&
-					(canUnlockPadlock(groupName, Player, Player) || safewordActiveDepth > 0)
+					(canDirectUnlockPadlock(groupName, Player, Player) || safewordActiveDepth > 0)
 				) {
 					delete modStorage.deviousPadlock.itemGroups[groupName];
 					unsyncItemGroups([groupName], false);
