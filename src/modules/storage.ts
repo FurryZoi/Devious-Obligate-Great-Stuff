@@ -34,6 +34,8 @@ export interface DeviousPadlockProfile {
         type: "PIN-Code" | "password"
         value: string
     }
+    combinationHint?: string
+    multiStepUnlock?: boolean
 }
 
 export interface ModStorage {
@@ -147,6 +149,8 @@ function buildPublicSyncStorage(): ModStorage {
         if (entry.preventCheatButtons) compactEntry.preventCheatButtons = true;
         if (entry.unlockTime) compactEntry.unlockTime = entry.unlockTime;
         if (entry.combination) compactEntry.combination = entry.combination;
+        if (entry.combinationHint) compactEntry.combinationHint = entry.combinationHint;
+        if (entry.multiStepUnlock) compactEntry.multiStepUnlock = true;
 
         publicItemGroups[groupName] = compactEntry;
     }
