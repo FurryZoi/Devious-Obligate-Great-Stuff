@@ -1425,6 +1425,10 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     };
                                 } else if (!this.syncingSelectedProfile.settings && this.combinationToLock.wasChanged) {
                                     config.combinationToLock = {
+                                        type: this.combinationToLock.type,
+                                        value: this.combinationToLock.value
+                                    };
+                                }
                                 let appliedChanges = true;
                                 if (this.target.IsPlayer()) {
                                     const localConfig = cloneDeep(this.syncingSelectedProfile.padlockSettings);
