@@ -14,6 +14,7 @@ export const CHANGELOG_ENTRIES: ChangelogSection[] = [
             "Added an optional Multi-Step Unlock (2FA) toggle requiring BOTH unlock permission and the Password/PIN to unlock (the lock creator remains exempt).",
             "Added an optional 'Remove item when timer expires' checkbox next to Unlock Time so locked items can automatically come off when their timer runs out.",
             "You can now place new Devious Padlocks remotely via Remote Control (/connect) if you have permission to lock the target.",
+            "Fixed severe lag during Remote Control (/connect) and prevented it from stripping head icons of other mods (e.g. WCE, BCX, DOGS).",
             "Added a silent background update checker (for Experimental DOGS builds only) that notifies you once when a newer release is live."
         ]
     },
