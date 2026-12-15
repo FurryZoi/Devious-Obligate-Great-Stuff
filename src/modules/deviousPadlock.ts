@@ -78,6 +78,7 @@ export interface DeviousPadlockUpdateData {
 	preventCheatCommands?: DeviousPadlockSettings["preventCheatCommands"]
 	preventCheatButtons?: DeviousPadlockSettings["preventCheatButtons"]
 	unlockTime?: DeviousPadlockSettings["unlockTime"]
+	removeItemOnTimerExpire?: DeviousPadlockSettings["removeItemOnTimerExpire"]
 	combinationToLock?: {
 		type: "PIN-Code" | "password"
 		value: string
@@ -99,6 +100,7 @@ export interface DeviousPadlockSettings {
 	preventCheatCommands?: boolean
 	preventCheatButtons?: boolean
 	unlockTime?: string
+	removeItemOnTimerExpire?: boolean
 	combination?: {
 		type: "PIN-Code" | "password"
 		hash: string
@@ -2340,6 +2342,9 @@ export async function validatePadlockSettingsUpdate(from: Character, settings: D
 	if (settings.unlockTime !== undefined) {
 		data.unlockTime = settings.unlockTime.trim();
 	}
+	if (settings.removeItemOnTimerExpire !== undefined) {
+		data.removeItemOnTimerExpire = Boolean(settings.removeItemOnTimerExpire);
+	}
 	const padlockOwner = modStorage.deviousPadlock.itemGroups[padlockGroupName].owner;
 	if (
 		settings.baseLock !== undefined &&
@@ -2390,6 +2395,9 @@ async function buildValidatedSyncConfig(
 	if (validated.unlockTime !== undefined && validated.unlockTime !== "") {
 		syncConfig.unlockTime = validated.unlockTime;
 	}
+	if (validated.removeItemOnTimerExpire) {
+		syncConfig.removeItemOnTimerExpire = true;
+	}
 	if (validated.combinationToLock !== undefined && validated.combinationToLock.value.trim() !== "") {
 		syncConfig.combination = {
 			type: validated.combinationToLock.type,
@@ -2411,8 +2419,18 @@ export async function changePadlockSettings(
 ): Promise<void> {
 	if (!modStorage.deviousPadlock.itemGroups?.[groupName]) return;
 	if (config.unlockTime !== undefined) {
-		if (config.unlockTime === "") delete modStorage.deviousPadlock.itemGroups[groupName].unlockTime;
-		else modStorage.deviousPadlock.itemGroups[groupName].unlockTime = config.unlockTime;
+		if (config.unlockTime === "") {
+			delete modStorage.deviousPadlock.itemGroups[groupName].unlockTime;
+			if (config.removeItemOnTimerExpire === undefined) {
+				delete modStorage.deviousPadlock.itemGroups[groupName].removeItemOnTimerExpire;
+			}
+		} else {
+			modStorage.deviousPadlock.itemGroups[groupName].unlockTime = config.unlockTime;
+		}
+	}
+	if (config.removeItemOnTimerExpire !== undefined) {
+		if (config.removeItemOnTimerExpire) modStorage.deviousPadlock.itemGroups[groupName].removeItemOnTimerExpire = true;
+		else delete modStorage.deviousPadlock.itemGroups[groupName].removeItemOnTimerExpire;
 	}
 	if (config.combinationToLock !== undefined) {
 		if (config.combinationToLock.value.trim() === "") {
@@ -2867,20 +2885,41 @@ function checkDeviousPadlocksTimers(): void {
 	let didUnlock = false;
 	for (const _groupName in modStorage.deviousPadlock.itemGroups ?? {}) {
 		const groupName = _groupName as AssetGroupItemName;
-		const unlockTime = getPadlockSettings(Player, groupName)?.unlockTime;
+		const settings = getPadlockSettings(Player, groupName);
+		const unlockTime = settings?.unlockTime;
 		const item = InventoryGet(Player, groupName);
 		if (!item) continue;
 		if (unlockTime && new Date(unlockTime) < new Date()) {
 			const itemName = smartGetItemName(item);
-			messagesManager.sendAction(`The devious padlock opens on ${getNickname(Player)}'s ${itemName} with loud click`);
+			// Protect an official Full-Ownership SlaveCollar from being stripped; all other items are removed cleanly
+			const shouldRemoveItem =
+				Boolean(settings?.removeItemOnTimerExpire) &&
+				!(groupName === "ItemNeck" && item.Asset?.Name === "SlaveCollar" && Player.Ownership?.Stage === 1);
+
 			delete modStorage.deviousPadlock.itemGroups[groupName];
 			unsyncItemGroups([groupName], false);
 			missingProtectedLockSince.delete(groupName);
-			runDogsInternalAction(() => InventoryUnlock(Player, groupName));
+			runDogsInternalAction(() => {
+				if (item.Property) {
+					delete item.Property.IsDeviousLock;
+					delete (item.Property as Record<string, unknown>).HonestLock;
+				}
+				InventoryUnlock(Player, groupName);
+				if (shouldRemoveItem) {
+					InventoryRemove(Player, groupName);
+				}
+			});
+			if (shouldRemoveItem) {
+				messagesManager.sendAction(`The devious padlock opens and ${getNickname(Player)}'s ${itemName} falls off as the timer expires`);
+			} else {
+				messagesManager.sendAction(`The devious padlock opens on ${getNickname(Player)}'s ${itemName} with loud click`);
+			}
 			didUnlock = true;
 		}
 	}
 	if (didUnlock) {
+		refreshProtectedItemsCache(Player);
+		runDogsInternalAction(() => CharacterRefresh(Player, false));
 		scheduleStorageSync(250);
 		scheduleAppearancePush(250);
 	}
@@ -2979,6 +3018,7 @@ function normalizeSyncablePadlockConfig(config: SyncablePadlockConfig | null | u
 		preventCheatCommands: Boolean(config?.preventCheatCommands),
 		preventCheatButtons: Boolean(config?.preventCheatButtons),
 		unlockTime: config?.unlockTime?.trim() ?? "",
+		removeItemOnTimerExpire: Boolean(config?.removeItemOnTimerExpire),
 		combination: config?.combination?.hash
 			? { type: config.combination.type, hash: config.combination.hash }
 			: null,
