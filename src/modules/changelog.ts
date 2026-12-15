@@ -7,7 +7,7 @@ export interface ChangelogSection {
 
 export const CHANGELOG_ENTRIES: ChangelogSection[] = [
     {
-        title: "Experimental 1.05-beta",
+        title: "Experimental 1.05",
         items: [
             "Added a compact chat action message when syncing Devious Padlocks, listing all actually modified items (no message is posted if nothing changed).",
             "Added a multi-line Hint field (up to 500 characters) for both Password and PIN padlocks, automatically hidden from the wearer while blind.",
