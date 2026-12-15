@@ -4,6 +4,7 @@ import { loadRemoteControl } from "modules/remoteControl";
 import { loadSettingsMenu } from "modules/settingsMenu";
 import { loadDeviousPadlock } from "modules/deviousPadlock";
 import { openDogsChangelogModal } from "modules/changelog";
+import { startUpdateChecker } from "modules/updateChecker";
 import { bootstrap, waitFor, MOD_DATA } from "zois-core";
 import { toastsManager } from "zois-core/toasts";
 import { messagesManager } from "zois-core/messaging";
@@ -249,6 +250,7 @@ function initializeDOGS(): void {
     loadDialogs();
     loadRemoteControl();
     void loadDeviousPadlock();
+    startUpdateChecker();
     logger.log(`Ready! ${MOD_VERSION}`);
     toastsManager.success({
         title: getText("toasts.mod_loaded", { name: "DOGS" }),

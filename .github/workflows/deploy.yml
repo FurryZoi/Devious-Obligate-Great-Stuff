@@ -41,6 +41,25 @@ jobs:
       - name: Build project
         run: pnpm build
 
+      # NEU: Erzeugt automatisch dist/version.json aus MOD_VERSION in src/constants.ts
+      - name: Generate version.json
+        run: |
+          node << 'EOF'
+          const fs = require("fs");
+          const constants = fs.readFileSync("src/constants.ts", "utf8");
+          const match = /export\s+const\s+MOD_VERSION\s*=\s*["']([^"']+)["']/.exec(constants);
+          if (!match) {
+            throw new Error("Could not extract MOD_VERSION from src/constants.ts");
+          }
+          fs.mkdirSync("dist", { recursive: true });
+          const payload = {
+            version: match[1].trim(),
+            builtAt: new Date().toISOString(),
+          };
+          fs.writeFileSync("dist/version.json", JSON.stringify(payload, null, 2) + "\n", "utf8");
+          console.log("Generated dist/version.json:", payload);
+          EOF
+
       - name: Deploy (Main)
         if: github.ref_name == 'main'
         uses: JamesIves/github-pages-deploy-action@v4.6.4

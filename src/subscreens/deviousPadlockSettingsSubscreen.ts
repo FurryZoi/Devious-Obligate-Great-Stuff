@@ -1,8 +1,10 @@
 import { BaseSubscreen } from "zois-core/ui";
 import { modStorage, DeviousPadlockProfile, syncStorage, type SavedItem } from "modules/storage";
 import {
+    announceSyncedPadlocks,
     BasePadlock,
     basePadlockMinimumRole,
+    canDirectUnlockPadlock,
     canManageMemberNumbers,
     canSetKeyHolderMinimumRole,
     canUnlockPadlock,
@@ -14,7 +16,10 @@ import {
     hashCombination,
     isDeviousLock,
     isItemGroupSyncedWithConfig,
+    isMultiStepUnlockActive,
+    isPlayerCurrentlyBlind,
     KeyHolderMinimumRole,
+    MAX_COMBINATION_HINT_LENGTH,
     runDogsInternalAction,
     SyncablePadlockConfig,
     syncPadlockConfigurationWithItemGroups,
@@ -104,9 +109,35 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
     private currentSyncConfigName!: string;
     private generalKeyDownListener: ((e: KeyboardEvent) => void) | null = null;
     private syncingClickListener: ((e: MouseEvent) => void) | null = null;
+    private activeTabResizeListener: (() => void) | null = null;
     private memberNumberInputElement: HTMLInputElement | null = null;
 
-    private canEdit = () => this.itemGroupName === undefined || canUnlockPadlock(this.itemGroupName, Player, this.target) || this.combinationToUnlock.isCorrect;
+    private clearActiveTabResizeListener(): void {
+        if (this.activeTabResizeListener) {
+            window.removeEventListener("resize", this.activeTabResizeListener);
+            this.activeTabResizeListener = null;
+        }
+    }
+
+    private canEdit = (): boolean => {
+        if (this.mode === "edit-sync-config" || this.itemGroupName === undefined) return true;
+        if (canDirectUnlockPadlock(this.itemGroupName, Player, this.target)) return true;
+        if (isMultiStepUnlockActive(this.padlockSettings)) {
+            return (
+                canUnlockPadlock(this.itemGroupName, Player, this.target) &&
+                this.combinationToUnlock.isCorrect === true
+            );
+        }
+        return this.combinationToUnlock.isCorrect === true;
+    };
+
+    private canRemoveWithCombination = (): boolean => {
+        if (!this.combinationToUnlock.isCorrect) return false;
+        if (isMultiStepUnlockActive(this.padlockSettings)) {
+            return canUnlockPadlock(this.itemGroupName, Player, this.target);
+        }
+        return true;
+    };
 
     // Member Numbers can be edited on ALL Base Locks, but only by the lock owner (or wearer's Owner on OwnerPadlock).
     private canEditMemberNumbers = () =>
@@ -148,6 +179,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
             preventCheatCommands: this.padlockSettings.preventCheatCommands,
             preventCheatButtons: this.padlockSettings.preventCheatButtons,
             unlockTime: this.padlockSettings.unlockTime,
+            removeItemOnTimerExpire: Boolean(this.padlockSettings.removeItemOnTimerExpire),
+            combinationHint: this.padlockSettings.combinationHint ?? "",
+            multiStepUnlock: Boolean(this.padlockSettings.multiStepUnlock),
             combinationToUnlock: this.combinationToUnlock.value || undefined,
             combinationToLock: this.combinationToLock.wasChanged ? {
                 type: this.combinationToLock.type,
@@ -181,7 +215,10 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
             if (!groupItem) continue;
             if (!group.IsItem()) continue;
             if (!isDeviousLock(groupItem, this.target)) continue;
-            if (!canUnlockPadlock(group.Name, Player, this.target)) continue;
+            const canSyncZone =
+                canDirectUnlockPadlock(group.Name, Player, this.target) ||
+                (group.Name === this.itemGroupName && this.canEdit());
+            if (!canSyncZone) continue;
             if (
                 this.syncingSelectedProfile?.padlockSettings?.baseLock !== undefined &&
                 !canUseBasePadlock(Player, this.target, this.padlockSettings.owner, this.syncingSelectedProfile.padlockSettings.baseLock)
@@ -218,12 +255,24 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
         } else this.combinationToUnlock.value = combinationElement.value;
         this.combinationToUnlock.isCorrect = await hashCombination(this.combinationToUnlock.value) === this.padlockSettings.combination?.hash;
         if (this.combinationToUnlock.isCorrect) {
-            if (Array.isArray(combinationElement)) combinationElement.forEach((e) => e.style.setProperty("border-color", "green", "important"));
-            else combinationElement.style.setProperty("border-color", "green", "important");
-            toastsManager.success({
-                message: getText("toasts.correct_combination"),
-                duration: 3000
-            });
+            const missingMultiStepPerm =
+                isMultiStepUnlockActive(this.padlockSettings) &&
+                !canUnlockPadlock(this.itemGroupName, Player, this.target);
+            const borderColor = missingMultiStepPerm ? "#d97706" : "green";
+            if (Array.isArray(combinationElement)) combinationElement.forEach((e) => e.style.setProperty("border-color", borderColor, "important"));
+            else combinationElement.style.setProperty("border-color", borderColor, "important");
+
+            if (missingMultiStepPerm) {
+                toastsManager.error({
+                    message: "Code is correct, but Multi-Step Unlock also requires unlock permission.",
+                    duration: 4000
+                });
+            } else {
+                toastsManager.success({
+                    message: getText("toasts.correct_combination"),
+                    duration: 3000
+                });
+            }
         } else {
             if (Array.isArray(combinationElement)) {
                 combinationElement.forEach((e) => {
@@ -237,7 +286,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
         }
 
         document.querySelectorAll("button").forEach((b) => b.textContent === getText("common.save") && b.classList.toggle("zcDisabled", !this.canEdit()));
-        document.querySelectorAll("button").forEach((b) => b.textContent === getText("settings.devious_padlock_editor.remove_padlock") && b.classList.toggle("zcDisabled", !this.combinationToUnlock.isCorrect));
+        document.querySelectorAll("button").forEach((b) => b.textContent === getText("settings.devious_padlock_editor.remove_padlock") && b.classList.toggle("zcDisabled", !this.canRemoveWithCombination()));
     }
 
     private renderMemberNumbersEditor(container: HTMLElement): void {
@@ -594,6 +643,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
         this.padlockSettings.preventCheatButtons ??= false;
         this.padlockSettings.baseLock ??= BasePadlock.EXCLUSIVE;
         this.padlockSettings.note ??= "";
+        this.padlockSettings.combinationHint ??= "";
+        this.padlockSettings.multiStepUnlock ??= false;
+        this.padlockSettings.removeItemOnTimerExpire ??= false;
 
         this.combinationToUnlock = {
             value: "",
@@ -732,11 +784,14 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             text: getText("settings.devious_padlock_editor.unlock_by_timer_note")
                         });
 
+                        const multiStepActive = isMultiStepUnlockActive(this.padlockSettings);
                         this.createText({
                             x: 140,
                             y: 830,
                             width: 800,
-                            text: getText("settings.devious_padlock_editor.unlock_by_code_note")
+                            text: multiStepActive
+                                ? "<b>3.</b> Multi-Step Unlock (2FA) is active: unlocking requires BOTH key permission and the correct code (lock creator is exempt)."
+                                : getText("settings.devious_padlock_editor.unlock_by_code_note")
                         });
 
                         if (this.mode === "inspect-padlock") {
@@ -775,22 +830,22 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         }
 
                         if (this.mode === "inspect-padlock" && typeof this.padlockSettings.combination?.hash === "string") {
-                            this.createText({
-                                text: getText("settings.devious_padlock_editor.enter_combination"),
-                                anchor: "top-right",
-                                x: 400,
-                                y: 220,
-                                width: 400,
+                            const enterCombinationLabel = this.createText({
+                                text: multiStepActive
+                                    ? `${getText("settings.devious_padlock_editor.enter_combination")} (2FA: Key + Code)`
+                                    : getText("settings.devious_padlock_editor.enter_combination"),
+                                x: 1050,
+                                y: 195,
+                                width: 750
                             });
 
                             if (this.padlockSettings.combination.type === "password") {
                                 const combination = this.createInput({
-                                    anchor: "top-right",
-                                    x: 400,
-                                    y: 280,
-                                    width: 400,
+                                    x: 1050,
+                                    y: 255,
+                                    width: 560,
                                     padding: 2,
-                                    placeholder: this.padlockSettings.combination.type === "password" ? getText("settings.devious_padlock_editor.password_placeholder") : getText("settings.devious_padlock_editor.pin_placeholder"),
+                                    placeholder: getText("settings.devious_padlock_editor.password_placeholder"),
                                     value: this.combinationToUnlock.value,
                                     onInput: () => this.checkCombination(combination as HTMLInputElement)
                                 });
@@ -798,12 +853,11 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 this.pincodeCombinationInputs = [];
                                 for (let i = 0; i < 6; i++) {
                                     const input = this.createInput({
-                                        anchor: "top-right",
-                                        x: 700 - i * 90,
-                                        y: 320,
+                                        x: 1050 + i * 85,
+                                        y: 255,
                                         padding: 1,
-                                        width: 60,
-                                        height: 80,
+                                        width: 65,
+                                        height: 75,
                                         value: this.combinationToUnlock.value[i] ?? "",
                                         onInput: () => {
                                             if (input.value === "") return this.pincodeCombinationInputs[(i - 1) === -1 ? 0 : i - 1].focus();
@@ -824,18 +878,18 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
 
                             this.createButton({
                                 text: getText("settings.devious_padlock_editor.remove_padlock"),
-                                anchor: "top-right",
-                                x: 400,
-                                y: 450,
+                                x: 1050,
+                                y: 350,
                                 padding: 2,
-                                isDisabled: () => !this.combinationToUnlock.isCorrect,
+                                isDisabled: () => !this.canRemoveWithCombination(),
                                 onClick: async () => {
+                                    if (!this.canRemoveWithCombination()) return;
                                     const confirmation = await dialogsManager.confirm({
                                         message: getText("dialogs.confirm_padlock_removing"),
                                     });
                                     if (!confirmation) return;
                                     if (this.target.IsPlayer()) {
-                                        if (this.combinationToUnlock.isCorrect) {
+                                        if (this.canRemoveWithCombination()) {
                                             const currentItem = InventoryGet(Player, this.itemGroupName);
                                             const itemName = currentItem ? smartGetItemName(currentItem) : this.itemGroupName;
                                             delete modStorage.deviousPadlock.itemGroups![this.itemGroupName];
@@ -858,58 +912,131 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     }
                                 }
                             });
+
+                            if (multiStepActive && !canUnlockPadlock(this.itemGroupName, Player, this.target)) {
+                                this.createText({
+                                    text: "Requires unlock permission + code",
+                                    x: 1380,
+                                    y: 362,
+                                    width: 420,
+                                    color: "#b45309",
+                                    fontSize: 2.8
+                                });
+                            }
+
+                            const hintText = (this.padlockSettings.combinationHint ?? "").trim();
+                            if (hintText !== "") {
+                                const wearerIsBlind = this.target.IsPlayer() && isPlayerCurrentlyBlind();
+                                const hintContainer = this.createContainer({
+                                    x: 1050,
+                                    y: 448,
+                                    width: 750,
+                                    height: 225
+                                });
+                                hintContainer.style.display = "flex";
+                                hintContainer.style.flexDirection = "column";
+                                hintContainer.style.boxSizing = "border-box";
+                                hintContainer.style.background = wearerIsBlind ? "#f3f4f6" : "#ffffff";
+                                hintContainer.style.border = "2px solid #1f2937";
+                                hintContainer.style.borderRadius = "6px";
+                                hintContainer.style.padding = "10px 14px";
+                                hintContainer.style.gap = "6px";
+                                hintContainer.style.overflow = "hidden";
+                                hintContainer.style.fontFamily = CommonGetFontName();
+
+                                const hintHeader = document.createElement("div");
+                                hintHeader.style.display = "flex";
+                                hintHeader.style.alignItems = "center";
+                                hintHeader.style.justifyContent = "space-between";
+                                hintHeader.style.fontWeight = "bold";
+                                hintHeader.style.fontSize = "0.82em";
+                                hintHeader.style.lineHeight = "1.2";
+                                hintHeader.style.color = "#111827";
+                                hintHeader.textContent = "Hint";
+
+                                if (wearerIsBlind) {
+                                    const blindBadge = document.createElement("span");
+                                    blindBadge.textContent = "Hidden while blind";
+                                    blindBadge.style.fontSize = "0.85em";
+                                    blindBadge.style.color = "#b45309";
+                                    blindBadge.style.fontWeight = "bold";
+                                    hintHeader.appendChild(blindBadge);
+                                }
+
+                                const hintBody = document.createElement("div");
+                                hintBody.style.flex = "1";
+                                hintBody.style.minHeight = "0";
+                                hintBody.style.overflowY = "auto";
+                                hintBody.style.whiteSpace = "pre-wrap";
+                                hintBody.style.wordBreak = "break-word";
+                                hintBody.style.fontSize = "1em";
+                                hintBody.style.lineHeight = "1.35";
+                                hintBody.style.padding = "8px 10px";
+                                hintBody.style.border = "1px solid #d1d5db";
+                                hintBody.style.borderRadius = "4px";
+                                hintBody.style.background = wearerIsBlind ? "#e5e7eb" : "#f9fafb";
+                                if (wearerIsBlind) {
+                                    hintBody.style.color = "#6b7280";
+                                    hintBody.style.fontStyle = "italic";
+                                    hintBody.textContent = "You are blind and cannot read the hint right now.";
+                                } else {
+                                    hintBody.style.color = "#111827";
+                                    hintBody.textContent = hintText;
+                                }
+
+                                hintContainer.appendChild(hintHeader);
+                                hintContainer.appendChild(hintBody);
+
+                                // Match the General tab's normal text size dynamically (including on window resize)
+                                const syncHintFontSize = () => {
+                                    const matchedSize =
+                                        enterCombinationLabel.style.fontSize ||
+                                        window.getComputedStyle(enterCombinationLabel).fontSize ||
+                                        "min(3.4vh, 1.7vw)";
+                                    hintContainer.style.fontSize = matchedSize;
+                                };
+                                syncHintFontSize();
+                                window.requestAnimationFrame(syncHintFontSize);
+                                this.clearActiveTabResizeListener();
+                                this.activeTabResizeListener = () => window.requestAnimationFrame(syncHintFontSize);
+                                window.addEventListener("resize", this.activeTabResizeListener);
+                            }
                         }
 
                         if (this.padlockSettings.unlockTime) {
+                            const autoRemoveNote = this.padlockSettings.removeItemOnTimerExpire
+                                ? " (auto-removes item)"
+                                : "";
                             this.createText({
-                                text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}`,
-                                x: 1200,
-                                y: 600,
-                                width: 650
+                                text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}${autoRemoveNote}`,
+                                x: 1050,
+                                y: 695,
+                                width: 750
                             });
                         }
                     },
                     unload: () => {
                         if (this.generalKeyDownListener) window.removeEventListener("keydown", this.generalKeyDownListener);
+                        this.clearActiveTabResizeListener();
                     }
                 },
                 {
                     name: getText("settings.devious_padlock_editor.tabs.locking"),
-                    run: () => {
-                        this.drawPolylineArrow({
-                            points: [
-                                { x: 1500, y: 540 },
-                                { x: 800, y: 540 }
-                            ]
-                        });
-                        this.drawPolylineArrow({
-                            points: [
-                                { x: 1700, y: 500 },
-                                { x: 1700, y: 430 }
-                            ]
-                        });
-                        this.drawPolylineArrow({
-                            points: [
-                                { x: 950, y: 900 },
-                                { x: 800, y: 900 }
-                            ]
-                        });
-                    },
                     load: () => {
                         this.createText({
                             text: getText("settings.devious_padlock_editor.combination"),
                             width: 850,
                             x: 100,
-                            y: 220,
+                            y: 195,
                             withBackground: true,
                             padding: 2
                         });
 
                         const combinationTypeBtn = this.createButton({
                             text: `${getText("settings.devious_padlock_editor.type_label")} ${this.combinationToLock.type === "password" ? getText("settings.devious_padlock_editor.password_placeholder") : getText("settings.devious_padlock_editor.pin_placeholder")}`,
-                            width: 850,
+                            width: 580,
                             x: 100,
-                            y: 325,
+                            y: 265,
                             padding: 2,
                             isDisabled: () => !this.canEdit(),
                             onClick: () => {
@@ -923,7 +1050,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         const combination = this.createInput({
                             placeholder: getText("settings.devious_padlock_editor.combination_placeholder"),
                             x: 100,
-                            y: 435,
+                            y: 345,
                             width: 850,
                             padding: 2,
                             value: this.combinationToLock.value,
@@ -943,10 +1070,58 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         combination.setAttribute("maxlength", this.combinationToLock.type === "password" ? "25" : "6");
                         combination.setAttribute("minlength", this.combinationToLock.type === "password" ? "1" : "6");
 
+                        const multiStepCheckboxEl = this.createCheckbox({
+                            text: "Multi-step unlock (key + code; creator exempt)",
+                            x: 100,
+                            y: 432,
+                            width: 850,
+                            isChecked: Boolean(this.padlockSettings.multiStepUnlock),
+                            isDisabled: () => !this.canEdit(),
+                            onChange: () => {
+                                this.padlockSettings.multiStepUnlock = !this.padlockSettings.multiStepUnlock;
+                            }
+                        });
+
+                        const hintLabel = this.createText({
+                            text: `Hint for Password / PIN (optional, max ${MAX_COMBINATION_HINT_LENGTH} chars):`,
+                            x: 100,
+                            y: 500,
+                            width: 850,
+                            fontSize: 2.8
+                        });
+
+                        const hintInput = this.createInput({
+                            x: 100,
+                            y: 544,
+                            width: 850,
+                            height: 162,
+                            textArea: true,
+                            value: this.padlockSettings.combinationHint ?? "",
+                            placeholder: "Optional hint or riddle for Password / PIN (hidden from wearer while blind)...",
+                            isDisabled: () => !this.canEdit(),
+                            onInput: () => {
+                                if (hintInput.value.length > MAX_COMBINATION_HINT_LENGTH) {
+                                    hintInput.value = hintInput.value.slice(0, MAX_COMBINATION_HINT_LENGTH);
+                                }
+                                this.padlockSettings.combinationHint = hintInput.value;
+                            },
+                            onChange: () => {
+                                this.padlockSettings.combinationHint = hintInput.value.slice(0, MAX_COMBINATION_HINT_LENGTH);
+                            }
+                        });
+                        hintInput.setAttribute("maxlength", String(MAX_COMBINATION_HINT_LENGTH));
+                        hintInput.style.resize = "none";
+                        hintInput.style.overflowY = "auto";
+                        const stopHintKeys = (e: KeyboardEvent) => e.stopPropagation();
+                        hintInput.addEventListener("keydown", stopHintKeys);
+                        hintInput.addEventListener("keypress", stopHintKeys);
+                        hintInput.addEventListener("keyup", stopHintKeys);
+
                         this.createButton({
                             text: getText("common.reset"),
-                            x: 100,
-                            y: 540,
+                            x: 700,
+                            y: 265,
+                            width: 250,
                             padding: 2,
                             isDisabled: () => !this.canEdit(),
                             onClick: () => {
@@ -957,17 +1132,63 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 this.combinationToLock.value = "";
                                 this.combinationToLock.wasChanged = true;
                                 combination.value = "";
+                                this.padlockSettings.combinationHint = "";
+                                hintInput.value = "";
+                                this.padlockSettings.multiStepUnlock = false;
+                                const checkboxInput = multiStepCheckboxEl?.querySelector<HTMLInputElement>("input[type='checkbox']");
+                                if (checkboxInput) checkboxInput.checked = false;
                             }
                         });
 
                         this.createText({
                             text: getText("settings.devious_padlock_editor.unlock_time"),
                             x: 1050,
-                            y: 220,
+                            y: 195,
                             width: 850,
                             withBackground: true,
                             padding: 2
                         });
+
+                        const removeItemOnTimerCheckboxEl = this.createCheckbox({
+                            text: "Remove item when timer expires",
+                            x: 1350,
+                            y: 199,
+                            width: 540,
+                            isChecked: Boolean(this.padlockSettings.removeItemOnTimerExpire),
+                            isDisabled: () => !this.canEdit(),
+                            onChange: () => {
+                                this.padlockSettings.removeItemOnTimerExpire = !this.padlockSettings.removeItemOnTimerExpire;
+                            }
+                        });
+                        if (removeItemOnTimerCheckboxEl) {
+                            removeItemOnTimerCheckboxEl.style.zIndex = "2";
+                        }
+
+                        // Scale both checkboxes and hint textarea to match the compact Hint label so nothing wraps/overlaps
+                        const applyCompactCheckboxStyle = (checkboxEl: HTMLElement | null, fontSize: string) => {
+                            if (!checkboxEl) return;
+                            checkboxEl.style.fontSize = fontSize;
+                            checkboxEl.style.alignItems = "center";
+                            checkboxEl.querySelectorAll<HTMLElement>("span, p, label, div").forEach((el) => {
+                                el.style.fontSize = fontSize;
+                                el.style.lineHeight = "1.2";
+                            });
+                        };
+                        const syncLockingTabFontSizes = () => {
+                            const compactSize =
+                                hintLabel.style.fontSize ||
+                                window.getComputedStyle(hintLabel).fontSize ||
+                                "min(2.4vh, 1.2vw)";
+                            applyCompactCheckboxStyle(multiStepCheckboxEl, compactSize);
+                            applyCompactCheckboxStyle(removeItemOnTimerCheckboxEl, compactSize);
+                            hintInput.style.fontSize = compactSize;
+                            hintInput.style.lineHeight = "1.35";
+                        };
+                        syncLockingTabFontSizes();
+                        window.requestAnimationFrame(syncLockingTabFontSizes);
+                        this.clearActiveTabResizeListener();
+                        this.activeTabResizeListener = () => window.requestAnimationFrame(syncLockingTabFontSizes);
+                        window.addEventListener("resize", this.activeTabResizeListener);
 
                         let unlockTimeValue = "";
                         if (this.padlockSettings.unlockTime) {
@@ -977,8 +1198,8 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         }
                         const unlockTime = this.createInput({
                             x: 1050,
-                            y: 325,
-                            width: 850,
+                            y: 265,
+                            width: 580,
                             padding: 2,
                             placeholder: getText("settings.devious_padlock_editor.time_placeholder"),
                             value: unlockTimeValue,
@@ -993,8 +1214,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
 
                         this.createButton({
                             text: getText("common.reset"),
-                            x: 1050,
-                            y: 430,
+                            x: 1650,
+                            y: 265,
+                            width: 250,
                             padding: 2,
                             isDisabled: () => !this.canEdit(),
                             onClick: () => {
@@ -1004,13 +1226,16 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 });
                                 this.padlockSettings.unlockTime = "";
                                 unlockTime.value = "";
+                                this.padlockSettings.removeItemOnTimerExpire = false;
+                                const timerRemoveCheckboxInput = removeItemOnTimerCheckboxEl?.querySelector<HTMLInputElement>("input[type='checkbox']");
+                                if (timerRemoveCheckboxInput) timerRemoveCheckboxInput.checked = false;
                             }
                         });
 
                         this.createText({
                             text: getText("settings.devious_padlock_editor.base_lock"),
                             x: 100,
-                            y: 660,
+                            y: 730,
                             width: 850,
                             withBackground: true,
                             padding: 2
@@ -1018,7 +1243,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
 
                         this.createBackNextButton({
                             x: 100,
-                            y: 780,
+                            y: 805,
                             width: 850,
                             height: 80,
                             currentIndex: Object.values(BasePadlock)
@@ -1039,27 +1264,29 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         });
 
                         this.createText({
-                            text: getText("settings.devious_padlock_editor.additional_unlock_methods"),
-                            x: 80,
-                            y: 210,
-                            width: 400,
-                            height: 265,
-                            anchor: "bottom-right",
+                            text: "In addition to the key, the padlock can be unlocked by timer or code. With Multi-Step Unlock enabled, keyholders (except the lock creator) must also enter the code to unlock, and unauthorized users cannot unlock with the code alone.",
+                            x: 1050,
+                            y: 365,
+                            width: 850,
+                            height: 175,
+                            fontSize: 3,
                             withBackground: true,
                             padding: 2
                         });
 
                         this.createText({
                             text: getText("settings.devious_padlock_editor.base_lock_description"),
-                            x: 510,
-                            y: 75,
-                            width: 510,
-                            height: 350,
+                            x: 1050,
+                            y: 565,
+                            width: 850,
+                            height: 225,
                             fontSize: 3,
-                            anchor: "bottom-right",
                             withBackground: true,
                             padding: 2
                         });
+                    },
+                    unload: () => {
+                        this.clearActiveTabResizeListener();
                     }
                 },
                 {
@@ -1213,8 +1440,11 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             if (!isDeviousLock(groupItem, this.target)) continue;
                             let borderColor: string;
                             let fillColor: string;
+                            const canSyncZone =
+                                canDirectUnlockPadlock(group.Name, Player, this.target) ||
+                                (group.Name === this.itemGroupName && this.canEdit());
                             if (
-                                canUnlockPadlock(group.Name, Player, this.target) &&
+                                canSyncZone &&
                                 (
                                     this.syncingSelectedProfile.padlockSettings.baseLock === undefined ||
                                     canUseBasePadlock(Player, this.target, this.padlockSettings.owner, this.syncingSelectedProfile.padlockSettings.baseLock)
@@ -1415,7 +1645,11 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     note: restSync.note,
                                     preventCheatCommands: restSync.preventCheatCommands,
                                     preventCheatButtons: restSync.preventCheatButtons,
-                                    unlockTime: restSync.unlockTime
+                                    unlockTime: restSync.unlockTime,
+                                    removeItemOnTimerExpire: restSync.removeItemOnTimerExpire,
+                                    combinationHint: restSync.combinationHint,
+                                    multiStepUnlock: restSync.multiStepUnlock,
+                                    combinationToUnlock: this.combinationToUnlock.value || undefined
                                 };
                                 if (this.syncingSelectedProfile.settings?.combination) {
                                     config.combinationToLock = {
@@ -1428,7 +1662,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                         value: this.combinationToLock.value
                                     };
                                 }
-
+                                let appliedChanges = true;
                                 if (this.target.IsPlayer()) {
                                     const localConfig = cloneDeep(this.syncingSelectedProfile.padlockSettings);
                                     if (!this.syncingSelectedProfile.settings && this.combinationToLock.wasChanged) {
@@ -1441,7 +1675,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                             };
                                         }
                                     }
-                                    syncPadlockConfigurationWithItemGroups(this.zoneNamesToSync as AssetGroupItemName[], localConfig);
+                                    const changedGroups = syncPadlockConfigurationWithItemGroups(this.zoneNamesToSync as AssetGroupItemName[], localConfig);
+                                    appliedChanges = changedGroups.length > 0;
+                                    announceSyncedPadlocks(Player, Player, changedGroups);
                                 } else {
                                     // Always address sync packets strictly to this.target.MemberNumber
                                     messagesManager.sendPacket<SyncPadlockMessageDto>("syncPadlockConfigurations", {
@@ -1452,7 +1688,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 }
                                 this.exit();
                                 toastsManager.success({
-                                    message: getText("toasts.profile_applied"),
+                                    message: appliedChanges
+                                        ? getText("toasts.profile_applied")
+                                        : "Selected padlocks already match this configuration",
                                     duration: 3000
                                 });
                             }
@@ -1478,6 +1716,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
     }
 
     public onExit() {
+        this.clearActiveTabResizeListener();
         if (this.mode === "inspect-padlock") {
             if (ChatRoomData !== null) CommonSetScreen("Online", "ChatRoom");
             else CommonSetScreen("Room", "MainHall");
