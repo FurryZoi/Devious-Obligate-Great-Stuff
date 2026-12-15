@@ -2,7 +2,6 @@ import { modStorage } from "./storage";
 import {
 	applyRemoteControlAppearanceUpdate,
 	isImmersiveModeEnabled,
-	isLoverOfLocalPlayerByMemberNumber,
 	mapPutMinimumRoleToRemoteRole
 } from "./deviousPadlock";
 import { getNickname } from "zois-core";
@@ -109,14 +108,14 @@ export function hasPermissionForRemoteControl(targetId: number): boolean {
 		: modStorage.remoteControl.connectMinimumRole;
 	if (effectiveRole === RemoteConnectMinimumRole.WHITELIST) {
 		return (
-			isLoverOfLocalPlayerByMemberNumber(targetId) ||
+			Player.IsLoverOfMemberNumber(targetId) ||
 			Player.IsOwnedByMemberNumber(targetId) ||
 			Player.WhiteList.includes(targetId)
 		);
 	}
 	if (effectiveRole === RemoteConnectMinimumRole.LOVER) {
 		return (
-			isLoverOfLocalPlayerByMemberNumber(targetId) ||
+			Player.IsLoverOfMemberNumber(targetId) ||
 			Player.IsOwnedByMemberNumber(targetId)
 		);
 	}
@@ -126,7 +125,7 @@ export function hasPermissionForRemoteControl(targetId: number): boolean {
 	return (
 		Player.FriendList.includes(targetId) ||
 		Player.WhiteList.includes(targetId) ||
-		isLoverOfLocalPlayerByMemberNumber(targetId) ||
+		Player.IsLoverOfMemberNumber(targetId) ||
 		Player.IsOwnedByMemberNumber(targetId)
 	);
 }
