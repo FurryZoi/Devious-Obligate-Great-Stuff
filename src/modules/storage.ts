@@ -36,6 +36,7 @@ export interface DeviousPadlockProfile {
     }
     combinationHint?: string
     multiStepUnlock?: boolean
+    removeItemOnTimerExpire?: boolean
 }
 
 export interface ModStorage {
@@ -148,6 +149,7 @@ export function buildPublicSyncStorage(): ModStorage {
         if (entry.preventCheatCommands) compactEntry.preventCheatCommands = true;
         if (entry.preventCheatButtons) compactEntry.preventCheatButtons = true;
         if (entry.unlockTime) compactEntry.unlockTime = entry.unlockTime;
+        if (entry.removeItemOnTimerExpire) compactEntry.removeItemOnTimerExpire = true;
         if (entry.combination) compactEntry.combination = entry.combination;
         if (entry.combinationHint) compactEntry.combinationHint = entry.combinationHint;
         if (entry.multiStepUnlock) compactEntry.multiStepUnlock = true;
