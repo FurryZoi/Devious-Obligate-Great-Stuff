@@ -2797,13 +2797,80 @@ function applyEffectiveBaseLockToPadlock(groupName: AssetGroupItemName): boolean
 	return changed;
 }
 
+/**
+ * Normalizes a padlock's syncable configuration so default values (e.g. undefined vs. false/empty)
+ * are compared accurately and unchanged padlocks do not trigger sync chat messages.
+ */
+function normalizeSyncablePadlockConfig(config: SyncablePadlockConfig | null | undefined) {
+	return {
+		baseLock: config?.baseLock ?? BasePadlock.EXCLUSIVE,
+		minimumRole: config?.minimumRole ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER,
+		memberNumbers: [...new Set(sanitizeMemberNumbers(config?.memberNumbers))].sort((a, b) => a - b),
+		note: config?.note ?? "",
+		preventCheatCommands: Boolean(config?.preventCheatCommands),
+		preventCheatButtons: Boolean(config?.preventCheatButtons),
+		unlockTime: config?.unlockTime?.trim() ?? "",
+		combination: config?.combination?.hash
+			? { type: config.combination.type, hash: config.combination.hash }
+			: null
+	};
+}
+
+/**
+ * Posts a compact chat action listing all items whose Devious Padlock configuration
+ * actually changed during a sync operation. Does nothing if no item was modified.
+ */
+export function announceSyncedPadlocks(
+	actor: Character,
+	target: Character,
+	changedGroups: AssetGroupItemName[]
+): void {
+	const uniqueChanged = [...new Set(changedGroups)];
+	if (uniqueChanged.length === 0 || !ServerPlayerIsInChatRoom()) return;
+
+	const itemNames = uniqueChanged.map((groupName) => {
+		const wornItem = InventoryGet(target, groupName);
+		if (wornItem) return smartGetItemName(wornItem);
+		return getPadlockSettings(target, groupName)?.item?.name ?? groupName;
+	});
+
+	if (actor.IsPlayer() && target.IsPlayer()) {
+		if (itemNames.length === 1) {
+			messagesManager.sendAction(
+				`${getNickname(Player)} synced devious padlock configuration on <possessive> ${itemNames[0]}`
+			);
+		} else {
+			messagesManager.sendAction(
+				`${getNickname(Player)} synced devious padlock configurations on <possessive> items: ${itemNames.join(", ")}`
+			);
+		}
+		return;
+	}
+
+	if (itemNames.length === 1) {
+		messagesManager.sendAction(
+			`${getNickname(actor)} synced devious padlock configuration on ${getNickname(target)}'s ${itemNames[0]}`
+		);
+	} else {
+		messagesManager.sendAction(
+			`${getNickname(actor)} synced devious padlock configurations on ${getNickname(target)}'s items: ${itemNames.join(", ")}`
+		);
+	}
+}
+
 export function syncPadlockConfigurationWithItemGroups(
 	groupNames: AssetGroupItemName[],
 	config: SyncablePadlockConfig,
 	push = true
-) {
+): AssetGroupItemName[] {
 	const uniqueGroupNames = [...new Set(groupNames)].filter((g) => Boolean(modStorage.deviousPadlock?.itemGroups?.[g]));
-	if (uniqueGroupNames.length === 0) return;
+	if (uniqueGroupNames.length === 0) return [];
+
+	// Snapshot effective normalized settings before syncing so we only report actually modified items
+	const beforeByGroup = new Map<AssetGroupItemName, ReturnType<typeof normalizeSyncablePadlockConfig>>();
+	for (const groupName of uniqueGroupNames) {
+		beforeByGroup.set(groupName, normalizeSyncablePadlockConfig(getPadlockSettings(Player, groupName)));
+	}
 
 	unsyncItemGroups(uniqueGroupNames, false);
 	modStorage.deviousPadlock.synced ??= [];
@@ -2822,11 +2889,22 @@ export function syncPadlockConfigurationWithItemGroups(
 			shouldPushChatRoomUpdate = true;
 		}
 	}
+
+	const changedGroups: AssetGroupItemName[] = [];
+	for (const groupName of uniqueGroupNames) {
+		const beforeConfig = beforeByGroup.get(groupName);
+		const afterConfig = normalizeSyncablePadlockConfig(getPadlockSettings(Player, groupName));
+		if (!isEqual(beforeConfig, afterConfig)) {
+			changedGroups.push(groupName);
+		}
+	}
+
 	if (shouldPushChatRoomUpdate && ServerPlayerIsInChatRoom()) {
 		runDogsInternalAction(() => ChatRoomCharacterUpdate(Player));
 	}
 	refreshProtectedItemsCache(Player);
 	if (push) syncStorage();
+	return changedGroups;
 }
 
 export function unsyncItemGroups(groupNames: AssetGroupItemName[], push = true) {
@@ -3102,12 +3180,14 @@ export async function loadDeviousPadlock(): Promise<void> {
 				}
 			}
 
+			const changedGroups: AssetGroupItemName[] = [];
 			for (const bucket of groupedByConfig) {
-				syncPadlockConfigurationWithItemGroups(bucket.groups, bucket.config, false);
+				changedGroups.push(...syncPadlockConfigurationWithItemGroups(bucket.groups, bucket.config, false));
 			}
 			if (groupedByConfig.length > 0) {
 				syncStorage();
 			}
+			announceSyncedPadlocks(sender, Player, changedGroups);
 		}
 	);
 
