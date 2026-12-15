@@ -1,4 +1,4 @@
-export const MOD_VERSION = "Experimental 1.05-beta";
+export const MOD_VERSION = "Experimental 1.05";
 export const MIN_RECOMMENDED_DOGS_VERSION = { major: 1, minor: 2 } as const;
 export const GITHUB_REPO_URL = "https://github.com/AdyaAagni/Devious-Obligate-Great-Stuff";
 export const KNOWN_CHEAT_COMMANDS = [
