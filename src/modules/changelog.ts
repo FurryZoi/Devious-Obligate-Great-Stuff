@@ -7,6 +7,14 @@ export interface ChangelogSection {
 
 export const CHANGELOG_ENTRIES: ChangelogSection[] = [
     {
+        title: "Experimental 1.06 (Security Update)",
+        items: [
+            "SECURITY UPDATE: Fixed multiple XSS vulnerabilities inherited from legacy DOGS code by strictly validating and sanitizing incoming syncStorage & Remote Control payloads, padlock owner/profile fields, and update-checker version strings.",
+            "Switched all local Remote Control chat notifications to safe plain-text DOM nodes so untrusted nicknames or crafted item names can never be parsed as HTML.",
+            "Heads-up: Because this security hotfix was rolled out quickly to keep everyone safe, minor unexpected bugs may occur — please report anything unusual so we can fix it right away."
+        ]
+    },
+    {
         title: "Experimental 1.05",
         items: [
             "Added a compact chat action message when syncing Devious Padlocks, listing all actually modified items (no message is posted if nothing changed).",
