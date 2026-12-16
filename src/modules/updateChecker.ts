@@ -67,9 +67,10 @@ function resolveVersionJsonUrl(): string {
 
 /**
  * Parses an Experimental version string such as "Experimental 1.05" or "Experimental 1.05-beta".
+ * Uses a strictly anchored regex so untrusted version.json payloads can never inject HTML/XSS.
  */
 function parseExperimentalVersion(rawVersion: string): ParsedExperimentalVersion | null {
-	const match = /experimental\s+(\d+)\.(\d+)(?:-(beta))?/i.exec(rawVersion.trim());
+	const match = /^experimental\s+(\d{1,3})\.(\d{1,4})(?:-(beta))?$/i.exec(rawVersion.trim());
 	if (!match) return null;
 
 	const major = Number.parseInt(match[1], 10);
@@ -102,13 +103,15 @@ function isRemoteVersionNewer(remoteVersion: string, localVersion: string): bool
  * Displays a one-time non-intrusive update notice (toast + local chat message if in a room).
  */
 function notifyUpdateAvailable(remoteVersion: string): void {
-	if (lastNotifiedVersion === remoteVersion) return;
-	lastNotifiedVersion = remoteVersion;
+	const safeRemoteVersion = parseExperimentalVersion(remoteVersion) ? remoteVersion.trim() : null;
+	if (!safeRemoteVersion) return;
+	if (lastNotifiedVersion === safeRemoteVersion) return;
+	lastNotifiedVersion = safeRemoteVersion;
 
 	try {
 		toastsManager.success({
 			title: "DOGS Update Available",
-			message: `${remoteVersion} is now live! Reload Bondage Club (F5) when convenient.`,
+			message: `${safeRemoteVersion} is now live! Reload Bondage Club (F5) when convenient.`,
 			duration: 8000
 		});
 	} catch (error) {
@@ -121,7 +124,7 @@ function notifyUpdateAvailable(remoteVersion: string): void {
 			notice.style.margin = "0";
 			notice.style.color = "#92400e";
 			notice.style.fontWeight = "bold";
-			notice.textContent = `DOGS Update Available: ${remoteVersion} is now live (you are currently on ${MOD_VERSION}). Please reload Bondage Club (F5) when convenient to update.`;
+			notice.textContent = `DOGS Update Available: ${safeRemoteVersion} is now live (you are currently on ${MOD_VERSION}). Please reload Bondage Club (F5) when convenient to update.`;
 			messagesManager.sendLocal(notice);
 		}
 	} catch (error) {
