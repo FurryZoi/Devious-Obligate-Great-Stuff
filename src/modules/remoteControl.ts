@@ -2,7 +2,9 @@ import {
 	applyReceivedLockFlags,
 	buildPublicSyncStorage,
 	ModStorage,
-	modStorage
+	modStorage,
+	sanitizeIncomingModStorage,
+	sanitizePlainText
 } from "./storage";
 import {
 	applyRemoteControlAppearanceUpdate,
@@ -179,6 +181,30 @@ function resolveSafeOnlineId(memberNumber: number, preferredId?: unknown): strin
 	return `DOGS_RC_${memberNumber}`;
 }
 
+/**
+ * Safely renders a local Remote Control chat notification using DOM nodes and textContent
+ * so untrusted player nicknames or crafted item names can never be parsed as HTML.
+ */
+function sendSafeRemoteControlLocalNotice(
+	senderName: unknown,
+	senderNumber: number,
+	suffixText: string
+): void {
+	const safeName =
+		typeof senderName === "string" && senderName.trim() !== ""
+			? senderName
+			: "Unknown";
+	const paragraph = document.createElement("p");
+	paragraph.style.margin = "0";
+
+	const bold = document.createElement("b");
+	bold.textContent = `${safeName} (${senderNumber})`;
+	paragraph.appendChild(bold);
+	paragraph.appendChild(document.createTextNode(suffixText));
+
+	messagesManager.sendLocal(paragraph);
+}
+
 export function loadRemoteControl(): void {
 	messagesManager.onRequest("remoteControlConnect", (data, sender, senderName) => {
 		const senderNumber = typeof sender === "number" ? sender : sender.MemberNumber!;
@@ -195,7 +221,7 @@ export function loadRemoteControl(): void {
 		if (!remoteControlControllers.includes(senderNumber)) {
 			remoteControlControllers.push(senderNumber);
 		}
-		messagesManager.sendLocal(`<b>${senderName} (${senderNumber})</b> remotely connected to you.`);
+		sendSafeRemoteControlLocalNotice(senderName, senderNumber, " remotely connected to you.");
 
 		const pb = typeof ServerPackItemPermissions === "function"
 			? ServerPackItemPermissions(Player.PermissionItems)
@@ -263,12 +289,20 @@ export function loadRemoteControl(): void {
 
 		if (appearanceActuallyChanged) {
 			if (summary) {
-				messagesManager.sendLocal(`<b>${senderName} (${senderNumber})</b> remotely updated your appearance (${summary}).`);
+				sendSafeRemoteControlLocalNotice(
+					senderName,
+					senderNumber,
+					` remotely updated your appearance (${summary}).`
+				);
 				if (shouldNotifyOthers) {
 					messagesManager.sendAction(`${getNickname(Player)}'s appearance was remotely changed (${summary})`);
 				}
 			} else {
-				messagesManager.sendLocal(`<b>${senderName} (${senderNumber})</b> remotely changed your appearance.`);
+				sendSafeRemoteControlLocalNotice(
+					senderName,
+					senderNumber,
+					" remotely changed your appearance."
+				);
 				if (shouldNotifyOthers) {
 					messagesManager.sendAction(`${getNickname(Player)}'s appearance was remotely changed`);
 				}
@@ -439,9 +473,10 @@ export function loadRemoteControl(): void {
 		Action: async (argumentsString: string, message: string, args: string[]) => {
 			const targetNumber = parseInt(args[0], 10);
 			if (!targetNumber) {
-				return messagesManager.sendLocal(
-					`Example: /connect <member number>`
-				);
+				const usageNotice = document.createElement("p");
+				usageNotice.style.margin = "0";
+				usageNotice.textContent = "Example: /connect <member number>";
+				return messagesManager.sendLocal(usageNotice);
 			}
 			if (targetNumber === Player.MemberNumber) {
 				return toastsManager.error({
@@ -477,9 +512,12 @@ export function loadRemoteControl(): void {
 			}
 
 			if (response.data?.rejectReason) {
+				const safeReason =
+					sanitizePlainText(response.data.rejectReason, 200) ||
+					"Connection rejected.";
 				return toastsManager.error({
 					title: "Connection rejected",
-					message: response.data.rejectReason,
+					message: safeReason,
 					duration: 6000
 				});
 			}
@@ -558,10 +596,11 @@ export function loadRemoteControl(): void {
 
 				ServerAppearanceLoadFromBundle(C, C.AssetFamily, safeAppearance, targetNumber);
 
-				// Attach the target's DOGS settings & mark existing Devious Padlocks on the sandbox character
-				if (response.data.dogsStorage) {
-					C.DOGS = response.data.dogsStorage;
-					applyReceivedLockFlags(C, response.data.dogsStorage);
+				// Attach the target's sanitized DOGS settings & mark existing Devious Padlocks on the sandbox character
+				const sanitizedDogsStorage = sanitizeIncomingModStorage(response.data.dogsStorage);
+				if (sanitizedDogsStorage) {
+					C.DOGS = sanitizedDogsStorage;
+					applyReceivedLockFlags(C, sanitizedDogsStorage);
 				}
 
 				// Build the character's canvas ONCE on open instead of every frame in DialogDraw
