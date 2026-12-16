@@ -8,7 +8,10 @@ import {
     KeyHolderMinimumRole,
     BasePadlock,
     DeviousPadlockSettings,
-    enforceImmersiveSettings
+    enforceImmersiveSettings,
+    HONEST_LOCK_MARKER,
+    MAX_COMBINATION_HINT_LENGTH,
+    SyncablePadlockConfig
 } from "./deviousPadlock";
 import { logger } from "zois-core/logging";
 
@@ -68,6 +71,228 @@ export let modStorage: ModStorage;
 const VALID_MINIMUM_ROLES = new Set<number>(
     Object.values(KeyHolderMinimumRole).filter((value): value is number => typeof value === "number")
 );
+
+const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const SAFE_GROUP_NAME_PATTERN = /^[A-Za-z0-9_]{1,64}$/;
+const SHA256_HEX_PATTERN = /^[a-f0-9]{64}$/i;
+const MAX_NOTE_LENGTH = 5000;
+const MAX_PROFILE_NAME_LENGTH = 60;
+
+/**
+ * Strips HTML-active characters and control characters from untrusted plain text
+ * (e.g. version strings, profile names, remote rejection reasons) to prevent XSS.
+ */
+export function sanitizePlainText(value: unknown, maxLength = 200): string {
+    if (typeof value !== "string") return "";
+    return value
+        .replace(/[\u0000-\u001F\u007F]/g, "")
+        .replace(/[<>&"']/g, "")
+        .trim()
+        .slice(0, maxLength);
+}
+
+function isValidItemGroupName(name: unknown): name is AssetGroupItemName {
+    if (typeof name !== "string") return false;
+    if (FORBIDDEN_OBJECT_KEYS.has(name) || !SAFE_GROUP_NAME_PATTERN.test(name)) return false;
+    if (typeof AssetGroupGet === "function") {
+        const group = AssetGroupGet("Female3DCG", name as AssetGroupName);
+        return Boolean(group && group.IsItem());
+    }
+    return true;
+}
+
+function sanitizeIsoDateString(value: unknown): string | undefined {
+    if (typeof value !== "string") return undefined;
+    const trimmed = value.trim();
+    if (!trimmed || trimmed.length > 64) return undefined;
+    const parsed = new Date(trimmed);
+    if (Number.isNaN(parsed.getTime())) return undefined;
+    return parsed.toISOString();
+}
+
+function sanitizePositiveIntArray(value: unknown): number[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const unique = new Set<number>();
+    for (const raw of value) {
+        if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
+            unique.add(raw);
+            if (unique.size >= 200) break;
+        }
+    }
+    return unique.size > 0 ? [...unique] : undefined;
+}
+
+function sanitizeIncomingCombination(
+    raw: unknown
+): { type: "PIN-Code" | "password"; hash: string } | undefined {
+    if (!raw || typeof raw !== "object") return undefined;
+    const rec = raw as Record<string, unknown>;
+    const type = rec.type === "PIN-Code" || rec.type === "password" ? rec.type : undefined;
+    const hash = typeof rec.hash === "string" && SHA256_HEX_PATTERN.test(rec.hash.trim())
+        ? rec.hash.trim().toLowerCase()
+        : undefined;
+    if (!type || !hash) return undefined;
+    return { type, hash };
+}
+
+function sanitizeIncomingSyncableFields(raw: Record<string, unknown>): SyncablePadlockConfig {
+    const clean: SyncablePadlockConfig = {};
+
+    const baseLock = normalizeBasePadlock(raw.baseLock);
+    if (baseLock) clean.baseLock = baseLock;
+
+    if (typeof raw.minimumRole === "number" && Number.isInteger(raw.minimumRole) && VALID_MINIMUM_ROLES.has(raw.minimumRole)) {
+        clean.minimumRole = raw.minimumRole as KeyHolderMinimumRole;
+    }
+
+    const memberNumbers = sanitizePositiveIntArray(raw.memberNumbers);
+    if (memberNumbers) clean.memberNumbers = memberNumbers;
+
+    if (typeof raw.note === "string" && raw.note.length > 0) {
+        clean.note = raw.note.slice(0, MAX_NOTE_LENGTH);
+    }
+
+    if (raw.preventCheatCommands === true) clean.preventCheatCommands = true;
+    if (raw.preventCheatButtons === true) clean.preventCheatButtons = true;
+
+    const unlockTime = sanitizeIsoDateString(raw.unlockTime);
+    if (unlockTime) clean.unlockTime = unlockTime;
+
+    if (raw.removeItemOnTimerExpire === true) clean.removeItemOnTimerExpire = true;
+
+    const combination = sanitizeIncomingCombination(raw.combination);
+    if (combination) clean.combination = combination;
+
+    if (typeof raw.combinationHint === "string" && raw.combinationHint.trim().length > 0) {
+        clean.combinationHint = raw.combinationHint.replace(/\r\n/g, "\n").trim().slice(0, MAX_COMBINATION_HINT_LENGTH);
+    }
+
+    if (raw.multiStepUnlock === true) clean.multiStepUnlock = true;
+
+    return clean;
+}
+
+/**
+ * Strictly validates and rebuilds an incoming DOGS ModStorage object from another player
+ * (via syncStorage packets or Remote Control responses) so malicious HTML/JS payloads
+ * or prototype pollution keys can never enter local character state or UI rendering.
+ */
+export function sanitizeIncomingModStorage(rawStorage: unknown): ModStorage | null {
+    if (!rawStorage || typeof rawStorage !== "object" || Array.isArray(rawStorage)) {
+        return null;
+    }
+
+    const src = rawStorage as Record<string, unknown>;
+    const validRemoteRoles = new Set<number>(
+        Object.values(RemoteConnectMinimumRole).filter((v): v is number => typeof v === "number")
+    );
+    const validPutRoles = new Set<number>(
+        Object.values(PutPadlockMinimumRole).filter((v): v is number => typeof v === "number")
+    );
+
+    // 1. Remote Control settings
+    const cleanRemoteControl: ModStorage["remoteControl"] = {};
+    if (src.remoteControl && typeof src.remoteControl === "object" && !Array.isArray(src.remoteControl)) {
+        const rc = src.remoteControl as Record<string, unknown>;
+        if (typeof rc.state === "boolean") cleanRemoteControl.state = rc.state;
+        if (typeof rc.notifyOthers === "boolean") cleanRemoteControl.notifyOthers = rc.notifyOthers;
+        if (typeof rc.connectMinimumRole === "number" && validRemoteRoles.has(rc.connectMinimumRole)) {
+            cleanRemoteControl.connectMinimumRole = rc.connectMinimumRole as RemoteConnectMinimumRole;
+        }
+    }
+
+    // 2. Devious Padlock settings
+    const cleanDeviousPadlock: ModStorage["deviousPadlock"] = {};
+    if (src.deviousPadlock && typeof src.deviousPadlock === "object" && !Array.isArray(src.deviousPadlock)) {
+        const dp = src.deviousPadlock as Record<string, unknown>;
+        if (typeof dp.state === "boolean") cleanDeviousPadlock.state = dp.state;
+        if (typeof dp.immersive === "boolean") cleanDeviousPadlock.immersive = dp.immersive;
+        if (typeof dp.putMinimumRole === "number" && validPutRoles.has(dp.putMinimumRole)) {
+            cleanDeviousPadlock.putMinimumRole = dp.putMinimumRole as PutPadlockMinimumRole;
+        }
+
+        // Sanitize itemGroups (strict integer owner & valid item group keys)
+        if (dp.itemGroups && typeof dp.itemGroups === "object" && !Array.isArray(dp.itemGroups)) {
+            const rawGroups = dp.itemGroups as Record<string, unknown>;
+            const cleanItemGroups: Partial<Record<AssetGroupItemName, DeviousPadlockSettings>> = {};
+            let count = 0;
+
+            for (const key of Object.keys(rawGroups)) {
+                if (count >= 100) break;
+                if (!isValidItemGroupName(key)) continue;
+
+                const rawEntry = rawGroups[key];
+                if (!rawEntry || typeof rawEntry !== "object" || Array.isArray(rawEntry)) continue;
+                const entry = rawEntry as Record<string, unknown>;
+
+                // CRITICAL XSS FIX: owner MUST be a strict non-negative integer
+                if (typeof entry.owner !== "number" || !Number.isInteger(entry.owner) || entry.owner < 0) {
+                    continue;
+                }
+
+                const rawItem = entry.item;
+                if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) continue;
+                const rawItemName = (rawItem as Record<string, unknown>).name;
+                if (typeof rawItemName !== "string" || rawItemName.trim() === "") continue;
+                const cleanItemName = sanitizePlainText(rawItemName, 128);
+                if (!cleanItemName) continue;
+
+                const syncable = sanitizeIncomingSyncableFields(entry);
+                const cleanEntry: DeviousPadlockSettings = {
+                    ...syncable,
+                    item: { name: cleanItemName },
+                    owner: entry.owner
+                };
+
+                if (entry.lockTag === HONEST_LOCK_MARKER) {
+                    cleanEntry.lockTag = HONEST_LOCK_MARKER;
+                }
+
+                const lockedAt = sanitizeIsoDateString(entry.lockedAt);
+                if (lockedAt) {
+                    cleanEntry.lockedAt = lockedAt;
+                }
+
+                cleanItemGroups[key] = cleanEntry;
+                count++;
+            }
+
+            if (count > 0) {
+                cleanDeviousPadlock.itemGroups = cleanItemGroups;
+            }
+        }
+
+        // Sanitize synced configurations
+        if (Array.isArray(dp.synced)) {
+            const cleanSynced: NonNullable<ModStorage["deviousPadlock"]["synced"]> = [];
+            for (const rawSync of dp.synced.slice(0, 50)) {
+                if (!rawSync || typeof rawSync !== "object" || Array.isArray(rawSync)) continue;
+                const syncRec = rawSync as Record<string, unknown>;
+                if (!Array.isArray(syncRec.groupNames)) continue;
+
+                const validGroups = [...new Set(syncRec.groupNames.filter(isValidItemGroupName))];
+                if (validGroups.length === 0) continue;
+
+                cleanSynced.push({
+                    ...sanitizeIncomingSyncableFields(syncRec),
+                    groupNames: validGroups
+                });
+            }
+            if (cleanSynced.length > 0) {
+                cleanDeviousPadlock.synced = cleanSynced;
+            }
+        }
+    }
+
+    const cleanVersion = sanitizePlainText(src.version, 48) || "Unknown";
+
+    return {
+        version: cleanVersion,
+        remoteControl: cleanRemoteControl,
+        deviousPadlock: cleanDeviousPadlock,
+        misc: {}
+    };
+}
 
 function normalizeBasePadlock(value: unknown): BasePadlock | undefined {
     if (typeof value !== "string") return undefined;
@@ -219,14 +444,15 @@ export function initStorage(): void {
     }
 
     messagesManager.onPacket("syncStorage", (data, sender) => {
-        if (!data?.storage || typeof data.storage !== "object") return;
+        const sanitized = sanitizeIncomingModStorage(data?.storage);
+        if (!sanitized) return;
         if (!sender.DOGS) {
             messagesManager.sendPacket("syncStorage", {
                 storage: buildPublicSyncStorage()
             }, sender.MemberNumber);
         }
-        sender.DOGS = data.storage;
-        applyReceivedLockFlags(sender, data.storage);
+        sender.DOGS = sanitized;
+        applyReceivedLockFlags(sender, sanitized);
     });
 
     safeHookOptional("ChatRoomSync", HookPriority.OBSERVE, (args, next) => {
@@ -270,11 +496,12 @@ function migrateModStorage(): void {
         });
     }
     if (Array.isArray(modStorage.deviousPadlock.profiles)) {
-        modStorage.deviousPadlock.profiles.forEach((profile) => {
+        modStorage.deviousPadlock.profiles.forEach((profile, index) => {
             const legacyBlockedCommands = (profile as unknown as Record<string, unknown>).blockedCommands;
             if (Array.isArray(legacyBlockedCommands)) {
                 delete (profile as unknown as Record<string, unknown>).blockedCommands;
             }
+            profile.name = sanitizePlainText(profile.name, MAX_PROFILE_NAME_LENGTH) || `Profile ${index + 1}`;
             migrateLegacyPadlockConfig(profile as Record<string, any>);
         });
     }
