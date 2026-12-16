@@ -1,5 +1,5 @@
 import { BaseSubscreen } from "zois-core/ui";
-import { modStorage, DeviousPadlockProfile, syncStorage, type SavedItem } from "modules/storage";
+import { modStorage, DeviousPadlockProfile, sanitizePlainText, syncStorage, type SavedItem } from "modules/storage";
 import {
     announceSyncedPadlocks,
     BasePadlock,
@@ -741,8 +741,15 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                             padding: 2
                         }).style.textAlign = "center";
 
+                        const safeOwnerNumber =
+                            typeof this.padlockSettings.owner === "number" &&
+                            Number.isInteger(this.padlockSettings.owner) &&
+                            this.padlockSettings.owner >= 0
+                                ? String(this.padlockSettings.owner)
+                                : "Unknown";
+
                         this.createText({
-                            text: getText("settings.devious_padlock_editor.member_number_on_padlock") + " " + this.padlockSettings.owner,
+                            text: `${getText("settings.devious_padlock_editor.member_number_on_padlock")} ${safeOwnerNumber}`,
                             width: 900,
                             x: 100,
                             y: 340
@@ -810,13 +817,15 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                     const result = await dialogsManager.prompt({
                                         message: getText("dialogs.name_of_profile")
                                     });
-                                    if (result === false || result.trim() === "") return;
+                                    if (result === false) return;
+                                    const safeProfileName = sanitizePlainText(result, 60);
+                                    if (safeProfileName === "") return;
                                     modStorage.deviousPadlock.profiles ??= [];
-                                    const configIndex = modStorage.deviousPadlock.profiles.findIndex((c) => c.name === result);
+                                    const configIndex = modStorage.deviousPadlock.profiles.findIndex((c) => c.name === safeProfileName);
                                     if (configIndex !== -1 && (await dialogsManager.confirm({ message: getText("dialogs.confirm_profile_overwriting") })) === false) return;
                                     const { owner, item, combination, lockTag, lockedAt, ...rest } = cloneDeep(this.padlockSettings);
                                     const syncConfig: DeviousPadlockProfile = {
-                                        name: result,
+                                        name: safeProfileName,
                                         ...rest
                                     };
                                     if (configIndex === -1) {
@@ -1004,15 +1013,18 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         }
 
                         if (this.padlockSettings.unlockTime) {
-                            const autoRemoveNote = this.padlockSettings.removeItemOnTimerExpire
-                                ? " (auto-removes item)"
-                                : "";
-                            this.createText({
-                                text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${new Date(this.padlockSettings.unlockTime).toUTCString()}${autoRemoveNote}`,
-                                x: 1050,
-                                y: 695,
-                                width: 750
-                            });
+                            const parsedUnlockDate = new Date(this.padlockSettings.unlockTime);
+                            if (!Number.isNaN(parsedUnlockDate.getTime())) {
+                                const autoRemoveNote = this.padlockSettings.removeItemOnTimerExpire
+                                    ? " (auto-removes item)"
+                                    : "";
+                                this.createText({
+                                    text: `${getText("settings.devious_padlock_editor.timer_expires_at")} ${parsedUnlockDate.toUTCString()}${autoRemoveNote}`,
+                                    x: 1050,
+                                    y: 695,
+                                    width: 750
+                                });
+                            }
                         }
                     },
                     unload: () => {
@@ -1193,8 +1205,10 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         let unlockTimeValue = "";
                         if (this.padlockSettings.unlockTime) {
                             const utcUnlockTime = new Date(this.padlockSettings.unlockTime);
-                            const localUnlockTime = new Date(utcUnlockTime.getTime() - (utcUnlockTime.getTimezoneOffset() * 60000));
-                            unlockTimeValue = localUnlockTime.toISOString().slice(0, 16);
+                            if (!Number.isNaN(utcUnlockTime.getTime())) {
+                                const localUnlockTime = new Date(utcUnlockTime.getTime() - (utcUnlockTime.getTimezoneOffset() * 60000));
+                                unlockTimeValue = localUnlockTime.toISOString().slice(0, 16);
+                            }
                         }
                         const unlockTime = this.createInput({
                             x: 1050,
@@ -1601,7 +1615,7 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 ...(
                                     modStorage.deviousPadlock.profiles?.map((c) => ({
                                         name: c.name,
-                                        text: c.name
+                                        text: sanitizePlainText(c.name, 60) || "Profile"
                                     }))
                                 ) ?? []
                             ],
