@@ -135,9 +135,7 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
         }
     }
 
-    public exit(): void {
-        super.exit?.();
+    protected onExit(): void {
         syncStorage();
-        this.setSubscreen(new MainSubscreen());
     }
 }

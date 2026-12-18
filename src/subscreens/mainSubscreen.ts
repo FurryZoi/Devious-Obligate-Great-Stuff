@@ -276,10 +276,9 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: createElement(Bug),
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.report_bug_or_suggest_feature"),
-                position: "left"
-            },
+            }],
             href: GITHUB_REPO_URL + "/issues",
             modules: {
                 base: [
@@ -297,10 +296,9 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: createElement(Code2),
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.view_source_code_on_github"),
-                position: "left"
-            },
+            }],
             href: GITHUB_REPO_URL,
             modules: {
                 base: [
@@ -319,10 +317,9 @@ export class MainSubscreen extends BaseSubscreen {
             anchor: "bottom-right",
             icon: createElement(PenSquare),
             variant: "filled",
-            tooltip: {
+            tooltip: [{
                 text: getText("tooltips.view_changelog"),
-                position: "left"
-            },
+            }],
             onClick: openDogsChangelogModal
         });
 
@@ -334,10 +331,9 @@ export class MainSubscreen extends BaseSubscreen {
             height: 90,
             anchor: "bottom-right",
             icon: "Icons/Unlock.png",
-            tooltip: {
+            tooltip: [{
                 text: "Remove Legacy Devious Padlocks",
-                position: "left"
-            },
+            }],
             onClick: () => {
                 this.startLegacyPadlockCleanupFlow();
             },
@@ -351,9 +347,8 @@ export class MainSubscreen extends BaseSubscreen {
         });
     }
 
-    public exit(): void {
+    protected onExit(): void {
         this.closeCleanupModal();
-        super.exit();
         syncStorage();
         this.setSubscreen(null);
         PreferenceSubscreenExtensionsClear();

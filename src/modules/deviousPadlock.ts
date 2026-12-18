@@ -1,6 +1,6 @@
 import { ModStorage, modStorage, SavedItem, syncStorage } from "./storage";
 import { colorsEqual, getNickname, getPlayer, MOD_DATA, waitFor } from "zois-core";
-import { HookPriority } from "zois-core/mod-sdk";
+import { HookPriority } from "zois-core/patching";
 import { safeHookOptional } from "./safeHook";
 import { messagesManager } from "zois-core/messaging";
 import { getCurrentSubscreen, setSubscreen } from "zois-core/ui";

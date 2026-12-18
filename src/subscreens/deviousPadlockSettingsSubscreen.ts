@@ -743,8 +743,8 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
 
                         const safeOwnerNumber =
                             typeof this.padlockSettings.owner === "number" &&
-                            Number.isInteger(this.padlockSettings.owner) &&
-                            this.padlockSettings.owner >= 0
+                                Number.isInteger(this.padlockSettings.owner) &&
+                                this.padlockSettings.owner >= 0
                                 ? String(this.padlockSettings.owner)
                                 : "Unknown";
 
@@ -809,10 +809,9 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                                 y: 210,
                                 width: 90,
                                 height: 90,
-                                tooltip: {
+                                tooltip: [{
                                     text: getText("tooltips.export_profile"),
-                                    position: "left"
-                                },
+                                }],
                                 onClick: async () => {
                                     const result = await dialogsManager.prompt({
                                         message: getText("dialogs.name_of_profile")
@@ -1724,9 +1723,13 @@ export class DeviousPadlockSettingsSubscreen extends BaseSubscreen {
                         this.saveButtonElement.style.display = "";
                     }
                 }
-            ].filter((t): t is NonNullable<typeof t> => !!t),
+            ].filter((t) => t !== false),
             currentTabName: getText("settings.devious_padlock_editor.tabs.general")
         });
+    }
+
+    public createSubscreenStackBar() {
+        return undefined;
     }
 
     public onExit() {

@@ -71,13 +71,13 @@
             "password_placeholder": "Password",
             "pin_placeholder": "PIN-Code",
             "remove_padlock": "Remove Padlock",
-            "timer_expires_at": "<b>Timer expires at:</b>",
-            "combination": "<b>Combination</b>",
+            "timer_expires_at": "**Timer expires at:**",
+            "combination": "**Combination**",
             "type_label": "Type:",
             "combination_placeholder": "Combination",
-            "unlock_time": "<b>Unlock Time</b>",
+            "unlock_time": "**Unlock Time**",
             "time_placeholder": "Time",
-            "base_lock": "<b>Base Lock</b>",
+            "base_lock": "**Base Lock**",
             "additional_unlock_methods": "In addition to the key, the padlock can be unlocked in other ways",
             "base_lock_description": "The padlock's owner (original applicator) may set the base padlock used in BC. This can reduce the triggers resulting from other users' tampering. Non-Exclusive base locks force 'Minimum Role' to at least match the base BC lock, while 'Member Numbers' keyholders remain supported on all base locks for DOGS users.",
             "minimum_role": "Minimum role",
@@ -90,14 +90,14 @@
             "zones_you_cant_sync": "Zones you can't sync with choosen profile due limits",
             "zones_to_sync": "Zones to sync with choosen profile",
             "zones_already_synced": "Zones already synced with choosen profile",
-            "profile_heading": "<b>Profile</b>",
+            "profile_heading": "**Profile**",
             "current_config": "Current Config",
             "current_config_description": "[This Padlock Settings]",
             "sync_padlocks": "Sync Padlocks",
             "sync_description": "Sync specified padlocks with specified profile",
-            "unlock_by_key_note": "<b>1.</b> By those who have the key to this padlock (Owner of padlock, those who fit the minimum role and those whose member numbers are on padlock)",
-            "unlock_by_timer_note": "<b>2.</b> When the timer expires (if it is set on padlock)",
-            "unlock_by_code_note": "<b>3.</b> When the correct code is entered (if padlock accepts codes)"
+            "unlock_by_key_note": "**1.** By those who have the key to this padlock (Owner of padlock, those who fit the minimum role and those whose member numbers are on padlock)",
+            "unlock_by_timer_note": "**2.** When the timer expires (if it is set on padlock)",
+            "unlock_by_code_note": "**3.** When the correct code is entered (if padlock accepts codes)"
         }
     }
 }

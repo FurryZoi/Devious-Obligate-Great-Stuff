@@ -1,4 +1,4 @@
-import { hookFunction, HookPriority } from "zois-core/mod-sdk";
+import { hookFunction, HookPriority } from "zois-core/patching";
 import { logger } from "zois-core/logging";
 
 /**

@@ -1,38 +1,38 @@
 {
-"name": "DOGS",
-"version": "2.3.2",
-"main": "src/index.ts",
-"scripts": {
-"dev": "node ./scripts/dev.mjs",
-"build": "node ./scripts/build.mjs",
-"build:dev": "node ./scripts/build.mjs --dev",
-"typecheck": "tsc --noEmit",
-"generate-changelog": "zois-core generate-changelog"
-},
-"keywords": [],
-"author": "",
-"license": "ISC",
-"description": "",
-"devDependencies": {
-"@types/lodash-es": "^4.17.12",
-"chalk": "^6.0.0",
-"dotenv": "^17.4.2",
-"esbuild": "^0.28.1",
-"esbuild-plugin-copy": "^2.1.1",
-"open": "^11.0.4",
-"typescript": "^7.0.2"
-},
-"dependencies": {
-"bc-stubs": "^134.0.0-Beta.2",
-"lodash-es": "^4.18.1",
-"lucide": "^1.29.0",
-"reflect-metadata": "^0.2.2",
-"zois-core": "^2.2.1"
-},
-"pnpm": {
-"overrides": {},
-"onlyBuiltDependencies": [
-"esbuild"
-]
-}
+    "name": "DOGS",
+    "version": "2.3.2",
+    "main": "src/index.ts",
+    "scripts": {
+        "dev": "node ./scripts/dev.mjs",
+        "build": "node ./scripts/build.mjs",
+        "build:dev": "node ./scripts/build.mjs --dev",
+        "typecheck": "tsc --noEmit",
+        "generate-changelog": "zois-core generate-changelog"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "devDependencies": {
+        "@types/lodash-es": "^4.17.12",
+        "chalk": "^6.0.0",
+        "dotenv": "^17.4.2",
+        "esbuild": "^0.28.1",
+        "esbuild-plugin-copy": "^2.1.1",
+        "open": "^11.0.4",
+        "typescript": "^7.0.2"
+    },
+    "dependencies": {
+        "bc-stubs": "^134.0.0-Beta.2",
+        "lodash-es": "^4.18.1",
+        "lucide": "^1.29.0",
+        "reflect-metadata": "^0.2.2",
+        "zois-core": "^3.0.3"
+    },
+    "pnpm": {
+        "overrides": {},
+        "onlyBuiltDependencies": [
+            "esbuild"
+        ]
+    }
 }

@@ -12,7 +12,7 @@ import {
 	mapPutMinimumRoleToRemoteRole
 } from "./deviousPadlock";
 import { getNickname } from "zois-core";
-import { HookPriority } from "zois-core/mod-sdk";
+import { HookPriority } from "zois-core/patching";
 import { safeHookOptional } from "./safeHook";
 import { messagesManager } from "zois-core/messaging";
 import { toastsManager } from "zois-core/toasts";

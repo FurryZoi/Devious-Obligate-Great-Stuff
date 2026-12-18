@@ -26,6 +26,7 @@ await build({
         ".png": "dataurl",
         ".svg": "dataurl",
         ".ttf": "dataurl",
+        ".webp": "dataurl"
     },
     platform: "browser",
     format: "iife",

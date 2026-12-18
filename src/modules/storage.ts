@@ -1,6 +1,6 @@
 import { MOD_DATA } from "zois-core";
 import { messagesManager } from "zois-core/messaging";
-import { HookPriority } from "zois-core/mod-sdk";
+import { HookPriority } from "zois-core/patching";
 import { safeHookOptional } from "./safeHook";
 import { RemoteConnectMinimumRole } from "./remoteControl";
 import {
