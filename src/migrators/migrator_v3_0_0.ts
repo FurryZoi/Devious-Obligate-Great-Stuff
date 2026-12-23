@@ -10,6 +10,11 @@ export class Migrator_v3_0_0 extends BaseMigrator {
             _modStorage.remoteControl.connectMinimumRole = _modStorage.remoteControl.permission;
             delete _modStorage.remoteControl.permission;
         }
+        if (_modStorage.remoteControl !== undefined) {
+            _modStorage.remorph ??= {};
+            Object.assign(_modStorage.remorph, _modStorage.remoteControl);
+            delete _modStorage.remoteControl;
+        }
         if (_modStorage.deviousPadlock !== undefined) delete _modStorage.deviousPadlock;
     }
 }

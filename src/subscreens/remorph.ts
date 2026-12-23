@@ -18,31 +18,31 @@ const allowedActionsCheckboxes = [
     {
         label: () => getText("settings.remorph.allowed_actions_list.use_remotes"),
         dependsOn: [],
-        isChecked: () => !!modStorage.remoteControl?.allowedActions?.useRemotes,
+        isChecked: () => !!modStorage.remorph?.allowedActions?.useRemotes,
         onChange: (val: boolean) => {
-            modStorage.remoteControl ??= {};
-            modStorage.remoteControl.allowedActions ??= {};
-            modStorage.remoteControl.allowedActions.useRemotes = val;
+            modStorage.remorph ??= {};
+            modStorage.remorph.allowedActions ??= {};
+            modStorage.remorph.allowedActions.useRemotes = val;
         }
     },
     {
         label: () => getText("settings.remorph.allowed_actions_list.change_items"),
         dependsOn: [0],
-        isChecked: () => !!modStorage.remoteControl?.allowedActions?.changeItems,
+        isChecked: () => !!modStorage.remorph?.allowedActions?.changeItems,
         onChange: (val: boolean) => {
-            modStorage.remoteControl ??= {};
-            modStorage.remoteControl.allowedActions ??= {};
-            modStorage.remoteControl.allowedActions.changeItems = val;
+            modStorage.remorph ??= {};
+            modStorage.remorph.allowedActions ??= {};
+            modStorage.remorph.allowedActions.changeItems = val;
         }
     },
     {
         label: () => getText("settings.remorph.allowed_actions_list.import_outfit_from_code"),
         dependsOn: [0, 1],
-        isChecked: () => !!modStorage.remoteControl?.allowedActions?.importOutfitFromCode,
+        isChecked: () => !!modStorage.remorph?.allowedActions?.importOutfitFromCode,
         onChange: (val: boolean) => {
-            modStorage.remoteControl ??= {};
-            modStorage.remoteControl.allowedActions ??= {};
-            modStorage.remoteControl.allowedActions.importOutfitFromCode = val;
+            modStorage.remorph ??= {};
+            modStorage.remorph.allowedActions ??= {};
+            modStorage.remorph.allowedActions.importOutfitFromCode = val;
         }
     }
 ]
@@ -82,21 +82,21 @@ export class RemorphSubscreen extends BaseSubscreen {
 
         this.createCheckbox({
             text: getText("common.enabled"),
-            isChecked: !!modStorage.remoteControl?.state,
+            isChecked: !!modStorage.remorph?.state,
             parent: settingsContainer,
             onChange() {
-                modStorage.remoteControl ??= {};
-                modStorage.remoteControl.state = !modStorage.remoteControl.state;
+                modStorage.remorph ??= {};
+                modStorage.remorph.state = !modStorage.remorph.state;
             },
         });
 
         this.createCheckbox({
             text: getText("settings.remorph.notify_others"),
             parent: settingsContainer,
-            isChecked: modStorage.remoteControl?.notifyOthers ?? true,
+            isChecked: modStorage.remorph?.notifyOthers ?? true,
             onChange() {
-                modStorage.remoteControl ??= {};
-                modStorage.remoteControl.notifyOthers = !(modStorage.remoteControl.notifyOthers ?? true);
+                modStorage.remorph ??= {};
+                modStorage.remorph.notifyOthers = !(modStorage.remorph.notifyOthers ?? true);
             },
         });
 
@@ -161,7 +161,7 @@ export class RemorphSubscreen extends BaseSubscreen {
 
         this.createBackNextButton({
             height: 80,
-            currentIndex: modStorage.remoteControl?.connectMinimumRole ?? RemoteConnectMinimumRole.FRIEND,
+            currentIndex: modStorage.remorph?.connectMinimumRole ?? RemoteConnectMinimumRole.FRIEND,
             items: Object.values(RemoteConnectMinimumRole)
                 .slice(Object.values(RemoteConnectMinimumRole).length / 2)
                 .map((r) => {
@@ -169,8 +169,8 @@ export class RemorphSubscreen extends BaseSubscreen {
                 }),
             parent: settingsContainer,
             onChange: (value) => {
-                modStorage.remoteControl ??= {};
-                modStorage.remoteControl.connectMinimumRole = value;
+                modStorage.remorph ??= {};
+                modStorage.remorph.connectMinimumRole = value;
             },
         });
 

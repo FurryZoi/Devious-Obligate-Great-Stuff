@@ -119,9 +119,9 @@ export class RemorphModule extends BaseModule {
 						Appearance: ServerAppearanceBundle(Player.Appearance),
 					},
 					allowedActions: {
-						useRemotes: modStorage.remoteControl?.allowedActions?.useRemotes ?? false,
-						changeItems: modStorage.remoteControl?.allowedActions?.changeItems ?? false,
-						importOutfitFromCode: modStorage.remoteControl?.allowedActions?.importOutfitFromCode ?? false
+						useRemotes: modStorage.remorph?.allowedActions?.useRemotes ?? false,
+						changeItems: modStorage.remorph?.allowedActions?.changeItems ?? false,
+						importOutfitFromCode: modStorage.remorph?.allowedActions?.importOutfitFromCode ?? false
 					}
 				};
 			}),
@@ -161,9 +161,9 @@ export class RemorphModule extends BaseModule {
 					const diffs = ServerBuildAppearanceDiff("Female3DCG", Player.Appearance, data.bundle);
 
 					if (
-						!modStorage.remoteControl?.allowedActions?.useRemotes &&
-						!modStorage.remoteControl?.allowedActions?.changeItems &&
-						!modStorage.remoteControl?.allowedActions?.importOutfitFromCode
+						!modStorage.remorph?.allowedActions?.useRemotes &&
+						!modStorage.remorph?.allowedActions?.changeItems &&
+						!modStorage.remorph?.allowedActions?.importOutfitFromCode
 					) {
 						return {
 							wasChanged: false
@@ -171,8 +171,8 @@ export class RemorphModule extends BaseModule {
 					}
 
 					if (
-						!modStorage.remoteControl?.allowedActions?.changeItems &&
-						!modStorage.remoteControl?.allowedActions?.importOutfitFromCode &&
+						!modStorage.remorph?.allowedActions?.changeItems &&
+						!modStorage.remorph?.allowedActions?.importOutfitFromCode &&
 						!this.hasOnlyChangesMadeByUseRemote(diffs)
 					) {
 						return {
@@ -219,7 +219,7 @@ export class RemorphModule extends BaseModule {
 					message.innerHTML += `<b>- ${getText("common.removed")}</b> ${removed}<br/>`;
 					messagesManager.sendLocal(message);
 
-					if (modStorage.remoteControl?.notifyOthers ?? true) {
+					if (modStorage.remorph?.notifyOthers ?? true) {
 						messagesManager.sendAction(`${senderName} (${senderNumber}) changed ${getNickname(Player)}'s appearance via remorph`);
 					}
 				} catch {
@@ -447,21 +447,21 @@ export class RemorphModule extends BaseModule {
 	}
 
 	public allowConnectionFrom(targetId: number): boolean {
-		if (!modStorage.remoteControl?.state) return false;
-		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.WHITELIST) {
+		if (!modStorage.remorph?.state) return false;
+		if (modStorage.remorph?.connectMinimumRole === RemoteConnectMinimumRole.WHITELIST) {
 			return (
 				Player.IsLoverOfMemberNumber(targetId) ||
 				Player.IsOwnedByMemberNumber(targetId) ||
 				Player.WhiteList.includes(targetId)
 			);
 		}
-		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.LOVER) {
+		if (modStorage.remorph?.connectMinimumRole === RemoteConnectMinimumRole.LOVER) {
 			return (
 				Player.IsLoverOfMemberNumber(targetId) ||
 				Player.IsOwnedByMemberNumber(targetId)
 			);
 		}
-		if (modStorage.remoteControl?.connectMinimumRole === RemoteConnectMinimumRole.OWNER) {
+		if (modStorage.remorph?.connectMinimumRole === RemoteConnectMinimumRole.OWNER) {
 			return Player.IsOwnedByMemberNumber(targetId);
 		}
 		return Player.FriendList.includes(targetId);

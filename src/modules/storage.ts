@@ -17,7 +17,7 @@ export type SavedItem = {
 }
 
 export interface ModStorage {
-    remoteControl?: {
+    remorph?: {
         state?: boolean
         notifyOthers?: boolean
         connectMinimumRole?: RemoteConnectMinimumRole
