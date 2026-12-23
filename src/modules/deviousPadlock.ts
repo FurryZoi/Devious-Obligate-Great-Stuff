@@ -888,7 +888,6 @@ export class DeviousPadlockModule extends BaseModule {
 
 		context.hookFunction("DialogLockingClick", HookPriority.OVERRIDE_BEHAVIOR, (args, next) => {
 			const [ClickedLock, C, CurrentItem] = args;
-			logger.debug("DialogLockingClick", args);
 			if (ClickedLock.Asset.Name === deviousPadlockDefinition.Name && !!CurrentItem) {
 				const groupName = CurrentItem.Asset.Group.Name as AssetGroupItemName;
 				if (C.IsPlayer()) {
@@ -1149,13 +1148,10 @@ export class DeviousPadlockModule extends BaseModule {
 				}
 			}),
 			messagesManager.onPacket("putDeviousPadlock", PutDeviousPadlockMessageDto, (data: PutDeviousPadlockMessageDto, sender) => {
-				logger.debug("putDeviousPadlock")
 				if (!this.canPutPadlock(data.groupName, sender, Player) || sender.MemberNumber === undefined || deviousPadlockTriggerCooldown.state) return;
 				const item = InventoryGet(Player, data.groupName);
-				logger.debug("item", item)
 				if (item === null) return;
 				InventoryLock(Player, item, BasePadlock.EXCLUSIVE, sender, false);
-				logger.debug("item after InventoryLock", item)
 				item.Property ??= {};
 				item.Property.LockMessage = encodeDeviousPadlockMetadata({ isDeviousPadlock: true });
 				CharacterRefresh(Player, true, false);
@@ -1167,7 +1163,6 @@ export class DeviousPadlockModule extends BaseModule {
 	}
 
 	public trigger(sourceCharacter: Character, isLogin = false) {
-		logger.debug("trigger", sourceCharacter, isLogin);
 		let appearanceChanged = false;
 		let sync = false;
 
@@ -1214,7 +1209,6 @@ export class DeviousPadlockModule extends BaseModule {
 					normalizePropsForCompare(savedValidProps)
 				);
 				const validMeta = meta !== null && meta.isDeviousPadlock === true;
-				logger.debug("Meta", groupName, meta, validMeta)
 
 				if (
 					!nameSame ||

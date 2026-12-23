@@ -42,7 +42,7 @@ bootstrap({
     localization: {
         locales: {
             default: "en",
-            supported: ["en", "ru"]
+            supported: ["en", "ru", "fr", "uk"]
         },
         translationsFolderPath: IS_DEV ? `http://localhost:8000/localization` : "https://furryzoi.github.io/Devious-Obligate-Great-Stuff/localization"
     },

@@ -219,7 +219,6 @@ export class GeneralDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
             });
         }
 
-        logger.debug(state.padlockSettings.logs)
         for (const log of state.padlockSettings.logs ?? []) {
             this.subscreen.createText({
                 text: `**[${new Date(log.createdAt).toLocaleString()}]:** ` + log.text,
