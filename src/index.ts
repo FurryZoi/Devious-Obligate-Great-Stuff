@@ -1,22 +1,20 @@
 import "reflect-metadata";
-import { initStorage, modStorage, syncStorage } from "modules/storage";
-import { loadRemoteControl } from "modules/remoteControl";
-import { loadSettingsMenu } from "modules/settingsMenu";
-import { loadDeviousPadlock } from "modules/deviousPadlock";
-import { isVersionNewer, bootstrap, ModData, waitFor, MOD_DATA } from "zois-core";
+import { modStorage, storageModule, syncStorage } from "modules/storage";
+import { remorphModule } from "modules/remorph";
+import { settingsModule } from "modules/settings";
+import { deviousPadlockModule } from "modules/deviousPadlock";
+import { isVersionNewer, bootstrap, waitFor, MOD_DATA } from "zois-core";
 import { toastsManager } from "zois-core/toasts";
 import { messagesManager } from "zois-core/messaging";
 import { version } from "../package.json";
-import { DeviousPadlockSubscreen } from "./subscreens/deviousPadlockSubscreen";
-import { MainSubscreen } from "subscreens/mainSubscreen";
-import { RemoteControlSubscreen } from "subscreens/remoteControlSubscreen";
-import { ProfilesSubscreen } from "subscreens/profilesSubscreen";
+import { DeviousPadlockSubscreen } from "subscreens/deviousPadlock";
+import { MainSubscreen } from "subscreens/main";
+import { RemorphSubscreen } from "subscreens/remorph";
 import { GITHUB_REPO_URL } from "./constants";
-import { loadDialogs } from "modules/dialogs";
 import { logger } from "zois-core/logging";
 import { getText } from "zois-core/localization";
-import changelog from "../changelog.json";
 import { showChangelogModal } from "zois-core/changelogs";
+import { Migrator_v3_0_0 } from "./migrators/migrator_v3_0_0";
 
 let hasInitialized = false;
 
@@ -29,19 +27,24 @@ bootstrap({
     fontFamily: CommonGetFontName(),
     subscreens: {
         DeviousPadlockSubscreen,
-        ProfilesSubscreen,
         MainSubscreen,
-        RemoteControlSubscreen
+        RemorphSubscreen
+    },
+    migrators: {
+        Migrator_v3_0_0
+    },
+    modules: {
+        storageModule,
+        remorphModule,
+        deviousPadlockModule,
+        settingsModule
     },
     localization: {
         locales: {
             default: "en",
-            supported: ["en", "ru"]
+            supported: ["en", "ru", "fr", "uk"]
         },
         translationsFolderPath: IS_DEV ? `http://localhost:8000/localization` : "https://furryzoi.github.io/Devious-Obligate-Great-Stuff/localization"
-    },
-    changelog: {
-        data: changelog as NonNullable<ModData["changelog"]>["data"]
     },
     onReady: initializeDOGS
 });
@@ -50,12 +53,7 @@ function initializeDOGS(): void {
     if (hasInitialized) return;
     hasInitialized = true;
 
-    initStorage();
-    loadSettingsMenu();
-    loadDialogs();
-    loadRemoteControl();
-    // Disable padlock module until I completely fix it
-    // void loadDeviousPadlock();
+    MainSubscreen.initCanvasPreview();
     logger.log(`Ready! v${version}`);
     toastsManager.success({
         title: getText(`toasts.mod_loaded`, { name: "DOGS" }),

@@ -1,0 +1,148 @@
+{
+    "toasts": {
+        "mod_loaded": "$name chargé",
+        "combination_reset": "La combinaison a été réinitialisée",
+        "timer_reset": "Le minuteur a été réinitialisé",
+        "profile_applied": "Profil appliqué aux cadenas sélectionnés",
+        "remorph_connection": "Connexion Remorph",
+        "established_connection_via_remorph": "$memberName ($memberNumber) a établi une connexion via Remorph",
+        "remorph_connection_closed": "Connexion Remorph fermée",
+        "updating_appearance": "Mise à jour de l'apparence...",
+        "changes_applied": "Modifications appliquées",
+        "changes_not_applied": "Modifications non appliquées",
+        "failed_import_outfit": "Échec de l'importation de la tenue",
+        "connecting": "Connexion en cours...",
+        "connection_not_established": "Connexion non établie",
+        "no_response_received_from_target": "Le joueur cible n'a pas répondu",
+        "cheating_detected": "Triche détectée",
+        "padlock_was_removed_while_mod_was_inactive": "Le cadenas Devious a été retiré pendant que le mod était inactif"
+    },
+    "dialogs": {
+        "confirm_padlock_removing": "Voulez-vous vraiment retirer le cadenas ?",
+        "confirm_apply_changes": "Appliquer les modifications ?",
+        "outfit_code": "Code de tenue"
+    },
+    "chat": {
+        "changed_appearance_via_remorph": "$memberName ($memberNumber) a modifié votre apparence via Remorph.",
+        "swallowed_key_to_padlock": "$memberName a avalé la clé du cadenas sur <possessive> $itemName.",
+        "threw_key_to_padlock_into_inaccessible_place": "$memberName a jeté la clé du cadenas sur <possessive> $itemName dans un endroit inaccessible."
+    },
+    "tooltips": {
+        "report_bug_or_suggest_feature": "Signaler un bug ou suggérer une fonctionnalité",
+        "view_source_code_on_github": "Voir le code source sur GitHub",
+        "export_profile": "Exporter la configuration du cadenas",
+        "view_changelog": "Consulter le journal des modifications",
+        "open_localization_settings": "Ouvrir les paramètres de localisation",
+        "import_outfit_from_code": "Importer une tenue depuis un code"
+    },
+    "common": {
+        "devious_padlock": "Cadenas Devious",
+        "version": "Version",
+        "minimum_roles": {
+            "public": "Public",
+            "friend": "Ami",
+            "whitelist": "Liste blanche",
+            "family": "Famille",
+            "lover": "Partenaire",
+            "owner": "Propriétaire"
+        },
+        "save": "Enregistrer",
+        "reset": "Réinitialiser",
+        "disconnect": "Déconnecter",
+        "nothing": "Aucun",
+        "added": "Ajouté",
+        "modified": "Modifié",
+        "removed": "Supprimé",
+        "member_number": "Numéro de membre",
+        "enabled": "Activé",
+        "yes": "Oui",
+        "no": "Non"
+    },
+    "settings": {
+        "devious_padlock": {
+            "minimum_role_allowed_to_put_padlock": "Rôle minimum autorisé à poser un cadenas",
+            "description": "Ce cadenas est conçu de manière à ce que la personne qui le porte ne puisse pas le retirer elle-même. Dans ses paramètres, vous pouvez ajouter des notes et configurer les droits d'accès. Par défaut, ces cadenas sont désactivés et ne peuvent pas être posés sur vous, mais vous pouvez toujours changer cela :3"
+        },
+        "remorph": {
+            "name": "Remorph",
+            "notify_others": "Notifier les autres",
+            "allowed_actions": "Actions autorisées",
+            "allowed_actions_list": {
+                "use_remotes": "Utiliser les télécommandes",
+                "change_items": "Modifier les objets",
+                "import_outfit_from_code": "Importer une tenue depuis un code"
+            },
+            "minimum_role_allowed_to_connect": "Rôle minimum autorisé à se connecter",
+            "guide": {
+                "about": {
+                    "name": "À propos",
+                    "description": "**Remorph (Remote Morph)** permet d'interagir à distance avec l'apparence d'un autre joueur et de la modifier. Une fois connecté, vous pouvez gérer son apparence à l'aide des actions disponibles et des autorisations définies par le joueur cible."
+                },
+                "connecting": {
+                    "name": "Connexion",
+                    "description": "Pour vous connecter à un autre joueur, utilisez la commande **/connect** dans le chat et indiquez son nom.\nSi vous disposez des autorisations nécessaires, Remorph établira une connexion et chargera l'apparence du joueur cible."
+                },
+                "editing": {
+                    "name": "Modification",
+                    "description": "Une fois connecté, vous pouvez modifier l'apparence du joueur comme vous le feriez avec la vôtre.\nToutes les modifications seront automatiquement appliquées au joueur cible lorsque vous quitterez cet écran."
+                }
+            }
+        },
+        "devious_padlock_editor": {
+            "base_padlocks": {
+                "exclusive_padlock": "Cadenas exclusif",
+                "lovers_padlock": "Cadenas des amoureux",
+                "owner_padlock": "Cadenas du propriétaire"
+            },
+            "tabs": {
+                "general": "Général",
+                "locking": "Verrouillage",
+                "key_holders": "Détenteurs de clés",
+                "note": "Note",
+                "advanced": "Avancé",
+                "syncing": "Synchronisation"
+            },
+            "member_number_on_padlock": "Numéro de membre sur le cadenas :",
+            "enter_combination": "Saisir la combinaison :",
+            "password": "Mot de passe",
+            "pin_code": "Code PIN",
+            "remove_padlock": "Retirer le cadenas",
+            "timer_expires_at": "Le cadenas sera retiré le :",
+            "type_label": "Type :",
+            "combination": "Combinaison",
+            "unlock_timer": "Minuteur de déverrouillage",
+            "not_set": "Non défini",
+            "time": "Durée",
+            "base_lock": "Cadenas de base",
+            "additional_unlock_methods": "En plus de la clé, le cadenas peut être déverrouillé par d'autres moyens",
+            "base_lock_description": "Le propriétaire du cadenas (la personne qui l'a posé à l'origine) peut choisir le cadenas de base utilisé dans BC. Cela peut réduire les déclenchements causés par les manipulations d'autres utilisateurs. Les cadenas de base autres qu'Exclusive désactivent les détenteurs de clés définis par « Numéros de membre » et imposent un « Rôle minimum » au moins égal à celui requis par le cadenas de base de BC.",
+            "combination_description": "La combinaison permet de déverrouiller le cadenas en saisissant un code au lieu d'utiliser une clé. Le code PIN doit comporter exactement six chiffres. Le mot de passe peut contenir jusqu'à 25 lettres, chiffres et symboles !@#$%^&*.",
+            "unlock_timer_description": "À l'expiration du minuteur, le cadenas est automatiquement retiré. Utilisez les boutons pour ajuster le temps restant ou réinitialiser le minuteur.\n**En ligne :** Le compte à rebours ne progresse que lorsque la personne qui porte le cadenas est en ligne.\n**Temps réel :** Le compte à rebours continue même lorsque la personne qui porte le cadenas est hors ligne.",
+            "minimum_role": "Rôle minimum",
+            "member_numbers": "Numéros de membre",
+            "minimum_role_description": "Le rôle minimum dont les membres auront toujours la clé du cadenas. Il doit respecter le niveau minimum requis par le cadenas de base.",
+            "member_numbers_description": "Numéros de membre dont les titulaires auront toujours la clé du cadenas. Cette option est désactivée si le cadenas de base n'est pas « Exclusive ».",
+            "note_placeholder": "Vous pouvez laisser une note visible par les autres utilisateurs de DOGS",
+            "prevent_cheat_commands": "Empêcher l'exécution des commandes de triche",
+            "zones_you_can_sync": "Zones pouvant être synchronisées avec le profil sélectionné",
+            "zones_you_cant_sync": "Zones qui ne peuvent pas être synchronisées avec le profil sélectionné en raison de restrictions",
+            "zones_to_sync": "Zones à synchroniser avec le profil sélectionné",
+            "zones_already_synced": "Zones déjà synchronisées avec le profil sélectionné",
+            "profile_heading": "Profil",
+            "current_config": "Configuration actuelle",
+            "current_config_description": "[Paramètres de ce cadenas]",
+            "sync_padlocks": "Synchroniser les cadenas",
+            "sync_description": "Synchroniser les cadenas sélectionnés avec le profil indiqué",
+            "added_at": "Ajouté le :",
+            "online_wear_time": "Temps de port en ligne :",
+            "logs": "Historique",
+            "logs_empty": "Aucune entrée pour le moment.",
+            "timer_type": "Type de minuteur :",
+            "duration": "Durée",
+            "online": "En ligne",
+            "real_time": "Temps réel",
+            "self_bondage": "Auto-bondage",
+            "self_bondage_warning": "Attention : l'auto-bondage sera activé définitivement pour ce cadenas. Vous aurez alors besoin de l'aide de quelqu'un pour le retirer."
+        }
+    }
+}
