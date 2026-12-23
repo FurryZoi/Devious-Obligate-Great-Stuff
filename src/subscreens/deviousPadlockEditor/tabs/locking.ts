@@ -1,7 +1,14 @@
+
 import { getText } from "zois-core/localization";
 import { BaseDeviousPadlockEditorTab } from "./base";
-import { BasePadlock, deviousPadlockModule } from "modules/deviousPadlock";
+import { BasePadlock, changePadlockSettings, createUnlockTimerPayload, deviousPadlockModule } from "modules/deviousPadlock";
+import type { DeviousPadlockUpdatePayload } from "modules/deviousPadlock";
+import { messagesManager } from "zois-core/messaging";
+import { smartGetItemName } from "zois-core/wardrobe";
 import { toastsManager } from "zois-core/toasts";
+import { StyleModule } from "zois-core/shard-modules";
+
+type UnlockTimerPayload = NonNullable<DeviousPadlockUpdatePayload["unlockTimer"]>;
 
 const basePadlockNames = {
     [BasePadlock.EXCLUSIVE]: () => getText("settings.devious_padlock_editor.base_padlocks.exclusive_padlock"),
@@ -14,251 +21,499 @@ export class LockingDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
         return getText("settings.devious_padlock_editor.tabs.locking");
     }
 
+    private timerInterval: number | null = null;
+    private timerDurationElement: HTMLParagraphElement | null = null;
+    private selectedTimerType: UnlockTimerPayload["type"] = "real-time";
+    private formatDuration(seconds: number): string {
+        seconds = Math.max(0, Math.ceil(seconds));
+
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        const remainingSeconds = seconds % 60;
+
+        return `${days}d ${hours}h ${minutes}m ${remainingSeconds}s`;
+    }
+
+
+    private getUnlockTimer(): UnlockTimerPayload | undefined {
+        const state = this.subscreen.state;
+        if (state.updatePayload.unlockTimer !== undefined) return state.updatePayload.unlockTimer ?? undefined;
+
+        const timer = state.padlockSettings.unlockTimer;
+        if (!timer) return undefined;
+
+        const remainingSeconds = deviousPadlockModule.getPadlockUnlockTimerRemainingSeconds(state.targetCharacter, state.groupName);
+        return remainingSeconds > 0 ? createUnlockTimerPayload(timer.type, remainingSeconds) : undefined;
+    }
+
+    private setUnlockTimer(timer: UnlockTimerPayload | undefined): void {
+        const state = this.subscreen.state;
+
+        state.updatePayload.unlockTimer = timer ?? null;
+    }
+
+    private getTimerRemainingSeconds(): number {
+        return this.getUnlockTimer()?.duration ?? 0;
+    }
+
+    private updateTimerDuration(): void {
+        if (!this.timerDurationElement) return;
+
+        const timer = this.getUnlockTimer();
+
+        if (!timer) {
+            this.timerDurationElement.textContent = `Time remaining: ${getText("common.nothing")}`;
+            return;
+        }
+
+        this.timerDurationElement.textContent = `Time remaining: ${this.formatDuration(this.getTimerRemainingSeconds())}`;
+    }
+
+    private stopTimerInterval(): void {
+        if (this.timerInterval !== null) {
+            clearInterval(this.timerInterval);
+            this.timerInterval = null;
+        }
+    }
+
+    private startTimerInterval(): void {
+        this.stopTimerInterval();
+
+        const state = this.subscreen.state;
+        if (state.updatePayload.unlockTimer !== undefined || !this.getUnlockTimer()) return;
+
+        this.timerInterval = window.setInterval(() => {
+            const remainingSeconds = this.getTimerRemainingSeconds();
+
+            this.updateTimerDuration();
+
+            if (remainingSeconds <= 0) this.stopTimerInterval();
+        }, 1000);
+    }
+
+    private markTimerChanged(): void {
+        this.stopTimerInterval();
+        this.updateTimerDuration();
+    }
+
     public load(): void {
         const state = this.subscreen.state;
-        this.subscreen.createText({
-            text: getText("settings.devious_padlock_editor.combination"),
-            width: 850,
+        const currentTimer = this.getUnlockTimer();
+
+        if (currentTimer) this.selectedTimerType = currentTimer.type;
+
+        const settingsContainer = this.subscreen.createFlexContainer({
+            direction: "column",
+            gap: 2,
             x: 100,
-            y: 220,
-            withBackground: true,
-            padding: 2
+            y: 150,
+            width: 900,
+            height: 750,
+            padding: 2,
+            scroll: "y"
         });
 
-        const combinationTypeBtn = this.subscreen.createButton({
-            text: `${getText("settings.devious_padlock_editor.type_label")} ${(state.mode === "inspect-padlock" ? state.combinationToLock : state.profile.combination)?.type === "password" ? getText("settings.devious_padlock_editor.password_placeholder") : getText("settings.devious_padlock_editor.pin_placeholder")}`,
-            width: 850,
-            x: 100,
-            y: 325,
+        const descriptionsContainer = this.subscreen.createFlexContainer({
+            direction: "column",
+            gap: 2,
+            x: 1100,
+            y: 150,
+            width: 800,
+            height: 675,
             padding: 2,
-            isDisabled: () => !this.subscreen.canEdit(),
-            onClick: () => {
-                if (state.mode === "inspect-padlock") {
-                    state.combinationToLock.type = state.combinationToLock.type === "password" ? "pin-code" : "password";
-                    combinationTypeBtn.textContent = `${getText("settings.devious_padlock_editor.type_label")} ${state.combinationToLock.type === "password" ? getText("settings.devious_padlock_editor.password_placeholder") : getText("settings.devious_padlock_editor.pin_placeholder")}`;
-                    combination.setAttribute("maxlength", state.combinationToLock.type === "password" ? "25" : "6");
-                    combination.setAttribute("minlength", state.combinationToLock.type === "password" ? "1" : "6");
-                } else {
-                    state.profile.combination ??= {
-                        type: "password",
-                        value: ""
-                    };
-                    state.profile.combination.type = state.profile.combination.type === "password" ? "pin-code" : "password";
-                    combinationTypeBtn.textContent = `${getText("settings.devious_padlock_editor.type_label")} ${state.profile.combination.type === "password" ? getText("settings.devious_padlock_editor.password_placeholder") : getText("settings.devious_padlock_editor.pin_placeholder")}`;
-                    combination.setAttribute("maxlength", state.profile.combination.type === "password" ? "25" : "6");
-                    combination.setAttribute("minlength", state.profile.combination.type === "password" ? "1" : "6");
-                }
+            scroll: "y"
+        });
+
+        const getBaseLock = (): BasePadlock =>
+            state.updatePayload.baseLock ?? state.padlockSettings.baseLock ?? BasePadlock.EXCLUSIVE;
+
+        const setBaseLock = (value: BasePadlock): void => {
+            state.updatePayload.baseLock = value;
+            state.updatePayload.minimumRole = deviousPadlockModule.getBasePadlockMinimumRole(
+                value,
+                state.updatePayload.minimumRole ?? state.padlockSettings.minimumRole
+            );
+
+            if (value !== BasePadlock.EXCLUSIVE) {
+                state.updatePayload.memberNumbers = [];
             }
+        };
+
+        this.subscreen.createText({
+            text: `**${getText("settings.devious_padlock_editor.base_lock")}**`,
+            parent: settingsContainer,
+            modules: {
+                base: [
+                    new StyleModule({
+                        width: "100%"
+                    })
+                ]
+            }
+        });
+
+        this.subscreen.createSelect({
+            options: Object.values(BasePadlock).map((value) => ({
+                name: value,
+                text: basePadlockNames[value]()
+            })),
+            currentOption: getBaseLock(),
+            width: 850,
+            parent: settingsContainer,
+            isDisabled: () => {
+                return !this.subscreen.canEdit() || !deviousPadlockModule.canUseBasePadlock(
+                    Player,
+                    state.targetCharacter,
+                    state.padlockSettings.owner,
+                    getBaseLock()
+                );
+            },
+            onChange: (value) => setBaseLock(value as BasePadlock),
+        });
+
+        this.subscreen.createText({
+            text: `**${getText("settings.devious_padlock_editor.combination")}**`,
+            parent: settingsContainer,
+            modules: {
+                base: [
+                    new StyleModule({
+                        width: "100%"
+                    })
+                ]
+            }
+        });
+
+        const getCombination = () => {
+            if (state.updatePayload.lockCombination === null) return undefined;
+            return state.updatePayload.lockCombination ?? {
+                type: state.padlockSettings.combination?.type ?? "password",
+                value: ""
+            };
+        };
+
+        const getCombinationType = (): "pin-code" | "password" => getCombination()?.type ?? "password";
+
+        const combinationTypeContainer = this.subscreen.createFlexContainer({
+            alignItems: "center",
+            gap: 2,
+            width: 850,
+            scroll: "none",
+            parent: settingsContainer
+        });
+
+        this.subscreen.createText({
+            text: getText("settings.devious_padlock_editor.type_label"),
+            width: 100,
+            parent: combinationTypeContainer
+        });
+
+        this.subscreen.createSelect({
+            options: [
+                {
+                    name: "password",
+                    text: getText("settings.devious_padlock_editor.password")
+                },
+                {
+                    name: "pin-code",
+                    text: getText("settings.devious_padlock_editor.pin_code")
+                }
+            ],
+            currentOption: getCombinationType(),
+            width: 740,
+            parent: combinationTypeContainer,
+            isDisabled: () => !this.subscreen.canEdit(),
+            onChange: (value) => {
+                const newType = value as "pin-code" | "password";
+
+                state.updatePayload.lockCombination = {
+                    type: newType,
+                    value: combination.value
+                };
+
+                updateCombinationInputLimits();
+            },
         });
 
         const combination = this.subscreen.createInput({
-            placeholder: getText("settings.devious_padlock_editor.combination_placeholder"),
-            x: 100,
-            y: 435,
+            placeholder: getText("settings.devious_padlock_editor.combination"),
             width: 850,
             padding: 2,
-            value: (state.mode === "inspect-padlock" ? state.combinationToLock.value : state.profile.combination?.value) ?? "",
+            parent: settingsContainer,
+            value: state.updatePayload.lockCombination?.value ?? "",
             isDisabled: () => !this.subscreen.canEdit(),
             onInput: () => {
-                if (state.mode === "inspect-padlock") {
-                    if (
-                        state.combinationToLock.type === "pin-code" &&
-                        Number.isNaN(parseInt(combination.value.slice(-1)))
-                    ) return combination.value = combination.value.slice(0, -1);
-                    state.combinationToLock.value = combination.value;
-                    state.combinationToLock.wasChanged = true;
-                } else {
-                    if (
-                        state.profile.combination?.type === "pin-code" &&
-                        Number.isNaN(parseInt(combination.value.slice(-1)))
-                    ) return combination.value = combination.value.slice(0, -1);
-                    state.profile.combination ??= {
-                        type: "password",
-                        value: ""
-                    };
-                    state.profile.combination.value = combination.value;
+                if (getCombinationType() === "pin-code") {
+                    combination.value = combination.value.replace(/\D/g, "").slice(0, 6);
                 }
+
+                state.updatePayload.lockCombination = {
+                    type: getCombinationType(),
+                    value: combination.value
+                };
             }
         });
-        combination.setAttribute("maxlength", (state.mode === "inspect-padlock" ? state.combinationToLock : state.profile.combination)?.type === "password" ? "25" : "6");
-        combination.setAttribute("minlength", (state.mode === "inspect-padlock" ? state.combinationToLock : state.profile.combination)?.type === "password" ? "1" : "6");
+
+        const updateCombinationInputLimits = (): void => {
+            const isPassword = getCombinationType() === "password";
+
+            combination.setAttribute("maxlength", isPassword ? "25" : "6");
+            combination.setAttribute("minlength", isPassword ? "1" : "6");
+
+            if (!isPassword) {
+                combination.value = combination.value.replace(/\D/g, "").slice(0, 6);
+            }
+
+            if (state.updatePayload.lockCombination) {
+                state.updatePayload.lockCombination.value = combination.value;
+            }
+        };
+
+        updateCombinationInputLimits();
 
         this.subscreen.createButton({
             text: getText("common.reset"),
-            x: 100,
-            y: 540,
+            width: 850,
             padding: 2,
+            parent: settingsContainer,
             isDisabled: () => !this.subscreen.canEdit(),
             onClick: () => {
+                state.updatePayload.lockCombination = null;
+
+                combination.value = "";
+                updateCombinationInputLimits();
+
                 toastsManager.success({
                     message: getText("toasts.combination_reset"),
                     duration: 3500
                 });
-                if (state.mode === "inspect-padlock") {
-                    state.combinationToLock.value = "";
-                    state.combinationToLock.wasChanged = true;
-                } else {
-                    delete state.profile.combination;
-                }
-                combination.value = "";
             }
         });
 
         this.subscreen.createText({
-            text: getText("settings.devious_padlock_editor.unlock_time"),
-            x: 1050,
-            y: 220,
-            width: 850,
-            withBackground: true,
-            padding: 2
+            text: `**${getText("settings.devious_padlock_editor.unlock_timer")}**`,
+            parent: settingsContainer,
+            modules: {
+                base: [
+                    new StyleModule({
+                        width: "100%"
+                    })
+                ]
+            }
         });
 
-        let unlockTimeValue = "";
-        if ((state.mode === "inspect-padlock" ? state.padlockSettings.unlockTime : state.profile.unlockTime) !== undefined) {
-            const utcUnlockTime = new Date((state.mode === "inspect-padlock" ? state.padlockSettings : state.profile).unlockTime!);
-            const localUnlockTime = new Date(utcUnlockTime.getTime() - (utcUnlockTime.getTimezoneOffset() * 60000));
-            unlockTimeValue = localUnlockTime.toISOString().slice(0, 16);
-        }
-        const unlockTime = this.subscreen.createInput({
-            x: 1050,
-            y: 325,
+        const timerTypeContainer = this.subscreen.createFlexContainer({
+            direction: "row",
+            alignItems: "center",
+            gap: 2,
             width: 850,
-            padding: 2,
-            placeholder: getText("settings.devious_padlock_editor.time_placeholder"),
-            value: unlockTimeValue,
-            onChange: () => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.unlockTime = new Date(unlockTime.value).toISOString();
-                } else {
-                    state.profile.unlockTime = new Date(unlockTime.value).toISOString();
-                }
-            },
-            isDisabled: () => !this.subscreen.canEdit()
+            scroll: "none",
+            parent: settingsContainer
         });
-        unlockTime.setAttribute("type", "datetime-local");
+
+        this.subscreen.createText({
+            text: getText("settings.devious_padlock_editor.timer_type"),
+            width: 240,
+            parent: timerTypeContainer
+        });
+
+        this.subscreen.createSelect({
+            options: [
+                {
+                    name: "online",
+                    text: "Online"
+                },
+                {
+                    name: "real-time",
+                    text: "Real-time"
+                }
+            ],
+            currentOption: this.selectedTimerType,
+            width: 700,
+            parent: timerTypeContainer,
+            isDisabled: () => !this.subscreen.canEdit(),
+            onChange: (value) => {
+                const timer = this.getUnlockTimer();
+                const remainingSeconds = this.getTimerRemainingSeconds();
+
+                this.selectedTimerType = value as UnlockTimerPayload["type"];
+
+                if (timer && remainingSeconds > 0) {
+                    this.setUnlockTimer(createUnlockTimerPayload(
+                        this.selectedTimerType,
+                        remainingSeconds
+                    ));
+
+                    this.markTimerChanged();
+                }
+
+                this.updateTimerDuration();
+            },
+        });
+
+        this.timerDurationElement = this.subscreen.createText({
+            text: "",
+            width: 850,
+            parent: settingsContainer
+        });
+
+        this.updateTimerDuration();
+
+        const changeTimerRemaining = (amount: number): void => {
+            const currentRemaining = this.getTimerRemainingSeconds();
+            const nextRemaining = Math.max(0, currentRemaining + amount);
+
+            if (nextRemaining === 0) {
+                this.setUnlockTimer(undefined);
+            } else {
+                this.setUnlockTimer(createUnlockTimerPayload(
+                    this.selectedTimerType,
+                    nextRemaining
+                ));
+            }
+
+            this.markTimerChanged();
+        };
+
+        const timerButtonsContainer = this.subscreen.createGridContainer({
+            templateColumns: "1fr 1fr",
+            templateRows: "repeat(3, 1fr)",
+            gap: 2,
+            width: 850,
+            parent: settingsContainer
+        });
+
+        const timerButtons = [
+            { text: "-1m", amount: -60 },
+            { text: "+1m", amount: 60 },
+            { text: "-1h", amount: -3600 },
+            { text: "+1h", amount: 3600 },
+            { text: "-1d", amount: -86400 },
+            { text: "+1d", amount: 86400 }
+        ];
+
+        timerButtons.forEach((button) => {
+            this.subscreen.createButton({
+                text: button.text,
+                width: 410,
+                height: 65,
+                padding: 1,
+                parent: timerButtonsContainer,
+                isDisabled: () => !this.subscreen.canEdit() || (
+                    button.amount < 0 && this.getTimerRemainingSeconds() === 0
+                ),
+                onClick: () => changeTimerRemaining(button.amount)
+            });
+        });
 
         this.subscreen.createButton({
             text: getText("common.reset"),
-            x: 1050,
-            y: 430,
+            width: 850,
             padding: 2,
-            isDisabled: () => !this.subscreen.canEdit(),
+            parent: settingsContainer,
+            isDisabled: () => !this.subscreen.canEdit() || !this.getUnlockTimer(),
             onClick: () => {
+                this.setUnlockTimer(undefined);
+                this.markTimerChanged();
+
                 toastsManager.success({
                     message: getText("toasts.timer_reset"),
                     duration: 3500
                 });
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.unlockTime = "";
-                } else {
-                    delete state.profile.unlockTime;
-                }
-                unlockTime.value = "";
             }
         });
 
-        this.subscreen.createText({
-            text: getText("settings.devious_padlock_editor.base_lock"),
-            x: 100,
-            y: 660,
-            width: 850,
-            withBackground: true,
-            padding: 2
-        });
-
-        this.subscreen.createBackNextButton({
-            x: 100,
-            y: 780,
-            width: 850,
-            height: 80,
-            currentIndex: Object.values(BasePadlock)
-                .indexOf((state.mode === "inspect-padlock" ? state.padlockSettings.baseLock : state.profile.baseLock) ?? BasePadlock.EXCLUSIVE),
-            items: Object.values(BasePadlock)
-                .map((r) => [basePadlockNames[r](), r]),
-            onChange: (value) => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.baseLock = value;
-                    state.padlockSettings.minimumRole = deviousPadlockModule.getBasePadlockMinimumRole(value, state.padlockSettings.minimumRole);
-                    if (value !== BasePadlock.EXCLUSIVE) state.padlockSettings.memberNumbers = [];
-                } else {
-                    state.profile.baseLock = value;
-                    state.profile.minimumRole = deviousPadlockModule.getBasePadlockMinimumRole(value, state.profile.minimumRole);
-                    if (value !== BasePadlock.EXCLUSIVE) state.profile.memberNumbers = [];
+        if (
+            state.targetCharacter.IsPlayer() &&
+            state.padlockSettings.owner === Player.MemberNumber &&
+            !state.padlockSettings.selfBondage
+        ) {
+            this.subscreen.createText({
+                text: `**${getText("settings.devious_padlock_editor.self_bondage")}**`,
+                parent: settingsContainer,
+                modules: {
+                    base: [
+                        new StyleModule({
+                            width: "100%"
+                        })
+                    ]
                 }
-            },
-            isDisabled: (value) => {
-                if (state.mode === "edit-profile") return false;
-                return (
-                    !this.subscreen.canEdit() ||
-                    !deviousPadlockModule.canUseBasePadlock(Player, state.targetCharacter, state.padlockSettings.owner, value)
-                );
-            }
-        });
+            });
+
+            this.subscreen.createText({
+                text: getText("settings.devious_padlock_editor.self_bondage_warning"),
+                width: 850,
+                padding: 1,
+                parent: settingsContainer
+            });
+
+            this.subscreen.createButton({
+                text: getText("settings.devious_padlock_editor.self_bondage"),
+                width: 850,
+                padding: 2,
+                parent: settingsContainer,
+                onClick: async () => {
+                    await changePadlockSettings(state.groupName, { selfBondage: true });
+                    this.subscreen.exit();
+                    if (Player.IsGagged()) {
+                        messagesManager.sendAction(getText("chat.threw_key_to_padlock_into_inaccessible_place", {
+                            memberName: CharacterNickname(Player),
+                            itemName: smartGetItemName(InventoryGet(Player, state.groupName)!)
+                        }));
+                    } else {
+                        messagesManager.sendAction(getText("chat.swallowed_key_to_padlock", {
+                            memberName: CharacterNickname(Player),
+                            itemName: smartGetItemName(InventoryGet(Player, state.groupName)!)
+                        }));
+                    }
+                }
+            });
+        }
 
         this.subscreen.createText({
-            text: getText("settings.devious_padlock_editor.additional_unlock_methods"),
-            x: 80,
-            y: 210,
-            width: 400,
-            height: 265,
-            anchor: "bottom-right",
-            withBackground: true,
-            padding: 2
+            text: `**${getText("settings.devious_padlock_editor.base_lock")}**`,
+            width: 750,
+            parent: descriptionsContainer
         });
 
         this.subscreen.createText({
             text: getText("settings.devious_padlock_editor.base_lock_description"),
-            x: 510,
-            y: 75,
-            width: 510,
-            height: 350,
-            fontSize: 3,
-            anchor: "bottom-right",
-            withBackground: true,
-            padding: 2
-        })
+            width: 750,
+            parent: descriptionsContainer
+        });
+
+        this.subscreen.createText({
+            text: `**${getText("settings.devious_padlock_editor.combination")}**`,
+            width: 750,
+            parent: descriptionsContainer
+        });
+
+        this.subscreen.createText({
+            text: getText("settings.devious_padlock_editor.combination_description"),
+            width: 750,
+            parent: descriptionsContainer
+        });
+
+        this.subscreen.createText({
+            text: `**${getText("settings.devious_padlock_editor.unlock_timer")}**`,
+            width: 750,
+            parent: descriptionsContainer
+        });
+
+        this.subscreen.createText({
+            text: getText("settings.devious_padlock_editor.unlock_timer_description"),
+            width: 750,
+            parent: descriptionsContainer
+        });
+
+        this.startTimerInterval();
     }
 
     public run(): void {
-        this.subscreen.drawPolylineArrow({
-            points: [
-                {
-                    x: 1500,
-                    y: 540
-                },
-                {
-                    x: 800,
-                    y: 540
-                }
-            ]
-        });
-        this.subscreen.drawPolylineArrow({
-            points: [
-                {
-                    x: 1700,
-                    y: 500
-                },
-                {
-                    x: 1700,
-                    y: 430
-                }
-            ]
-        });
-        this.subscreen.drawPolylineArrow({
-            points: [
-                {
-                    x: 950,
-                    y: 900,
-                },
-                {
-                    x: 800,
-                    y: 900,
-                }
-            ]
-        });
+
     }
 
     public unload(): void {
-
+        this.stopTimerInterval();
+        this.timerDurationElement = null;
     }
 }

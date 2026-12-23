@@ -14,15 +14,11 @@ export class NoteDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab {
             width: 1600,
             height: 600,
             textArea: true,
-            value: (state.mode === "inspect-padlock" ? state.padlockSettings.note : state.profile.note) ?? "",
+            value: state.updatePayload.note ?? state.padlockSettings.note ?? "",
             placeholder: getText("settings.devious_padlock_editor.note_placeholder"),
             isDisabled: () => !this.subscreen.canEdit(),
             onChange: () => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.note = note.value;
-                } else {
-                    state.profile.note = note.value;
-                }
+                state.updatePayload.note = note.value;
             }
         });
     }

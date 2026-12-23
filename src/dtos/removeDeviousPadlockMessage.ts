@@ -1,10 +1,9 @@
 import { IsAssetGroupItemName, IsString } from "zois-core/validation";
 
-export class RemovePadlockMessageDto {
+export class RemoveDeviousPadlockMessageDto {
     @IsString()
     combination!: string;
 
-    @IsString()
     @IsAssetGroupItemName()
     groupName!: AssetGroupItemName;
 }

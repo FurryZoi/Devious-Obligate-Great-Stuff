@@ -23,34 +23,29 @@ export class KeyHoldersDeviousPadlockEditorTab extends BaseDeviousPadlockEditorT
             x: 100,
             y: 155,
             width: 800,
-            padding: 2,
+            padding: 1,
             withBackground: true,
         });
 
         this.subscreen.createBackNextButton({
             x: 100,
-            y: 260,
+            y: 240,
             width: 800,
             height: 80,
             currentIndex: Object.values(KeyHolderMinimumRole)
                 .slice(Object.values(KeyHolderMinimumRole).length / 2)
-                .indexOf((state.mode === "inspect-padlock" ? state.padlockSettings.minimumRole : state.profile.minimumRole) ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER),
+                .indexOf((state.updatePayload.minimumRole ?? state.padlockSettings.minimumRole) ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER),
             items: Object.values(KeyHolderMinimumRole)
                 .slice(Object.values(KeyHolderMinimumRole).length / 2)
                 .map((r) => [minimumRolesNames[r as KeyHolderMinimumRole](), r]),
             onChange: (value) => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.minimumRole = value;
-                } else {
-                    state.profile.minimumRole = value;
-                }
+                state.updatePayload.minimumRole = value;
             },
             isDisabled: (value) => {
-                if (state.mode === "edit-profile") return false;
                 return (
                     !this.subscreen.canEdit()
                     || !deviousPadlockModule.canSetKeyHolderMinimumRole(Player, state.targetCharacter, value)
-                    || !!state.padlockSettings.baseLock && deviousPadlockModule.getBasePadlockMinimumRole(state.padlockSettings.baseLock, value) !== value
+                    || !!(state.updatePayload.baseLock ?? state.padlockSettings.baseLock) && deviousPadlockModule.getBasePadlockMinimumRole(state.updatePayload.baseLock ?? state.padlockSettings.baseLock!, value) !== value
                 );
             }
         });
@@ -61,16 +56,12 @@ export class KeyHoldersDeviousPadlockEditorTab extends BaseDeviousPadlockEditorT
             y: 425,
             width: 800,
             height: 500,
-            value: (state.mode === "inspect-padlock" ? state.padlockSettings.memberNumbers : state.profile.memberNumbers) ?? [],
+            value: [...(state.updatePayload.memberNumbers ?? state.padlockSettings.memberNumbers ?? [])],
             numbersOnly: true,
             playerPicker: true,
-            isDisabled: () => !this.subscreen.canEdit() || ((state.mode === "inspect-padlock" ? state.padlockSettings : state.profile).baseLock ?? BasePadlock.EXCLUSIVE) !== BasePadlock.EXCLUSIVE,
+            isDisabled: () => !this.subscreen.canEdit() || (state.updatePayload.baseLock ?? state.padlockSettings.baseLock ?? BasePadlock.EXCLUSIVE) !== BasePadlock.EXCLUSIVE,
             onChange: (value) => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.memberNumbers = value.map((v) => typeof v === "string" ? CommonParseInt(v) : v).filter(v => v !== null);
-                } else {
-                    state.profile.memberNumbers = value.map((v) => typeof v === "string" ? CommonParseInt(v) : v).filter(v => v !== null);
-                }
+                state.updatePayload.memberNumbers = value.map((v) => typeof v === "string" ? CommonParseInt(v) : v).filter(v => v !== null);
             }
         });
 

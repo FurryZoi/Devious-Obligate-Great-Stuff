@@ -13,14 +13,10 @@ export class AdvancedDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab
             x: 100,
             y: 200,
             width: 800,
-            isChecked: state.mode === "inspect-padlock" ? !!state.padlockSettings.preventCheatCommands : !!state.profile.preventCheatCommands,
+            isChecked: !!(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands),
             isDisabled: () => !this.subscreen.canEdit(),
             onChange: () => {
-                if (state.mode === "inspect-padlock") {
-                    state.padlockSettings.preventCheatCommands = !state.padlockSettings.preventCheatCommands;
-                } else {
-                    state.profile.preventCheatCommands = !state.profile.preventCheatCommands;
-                }
+                state.updatePayload.preventCheatCommands = !(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands);
             }
         });
     }

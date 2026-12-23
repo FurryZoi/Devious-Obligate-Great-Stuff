@@ -1,7 +1,6 @@
 {
     "toasts": {
         "mod_loaded": "$name loaded",
-        "profile_saved": "Profile saved",
         "combination_reset": "Combination has been reset",
         "timer_reset": "Timer has been reset",
         "profile_applied": "Profile applied to selected locks",
@@ -14,18 +13,17 @@
         "failed_import_outfit": "Failed to import outfit",
         "connecting": "Connecting...",
         "connection_not_established": "Connection not established",
-        "no_response_received_from_target": "No response was received from the target player"
+        "no_response_received_from_target": "No response was received from the target player",
+        "cheating_detected": "Cheating detected",
+        "padlock_was_removed_while_mod_was_inactive": "Devious padlock had been removed while the mod was inactive"
     },
     "dialogs": {
-        "confirm_config_deleting": "Are you sure you want to delete this config?",
-        "name_of_profile": "Name of profile",
-        "confirm_profile_overwriting": "Profile with this name already exists. Do you want to overwrite it?",
         "confirm_padlock_removing": "Are you sure you want to remove padlock?",
         "confirm_apply_changes": "Apply changes?",
         "outfit_code": "Outfit code"
     },
     "chat": {
-        "changed_appearance_via_remorph": "<b>$memberName ($memberNumber)</b> changed your appearance via remorph.",
+        "changed_appearance_via_remorph": "$memberName ($memberNumber) changed your appearance via remorph.",
         "swallowed_key_to_padlock": "$memberName swallowed the key to the padlock on <possessive> $itemName.",
         "threw_key_to_padlock_into_inaccessible_place": "$memberName threw the key to the padlock on the <possessive> $itemName into an inaccessible place."
     },
@@ -56,16 +54,14 @@
         "modified": "Modified",
         "removed": "Removed",
         "member_number": "Member number",
-        "enabled": "Enabled"
+        "enabled": "Enabled",
+        "yes": "Yes",
+        "no": "No"
     },
     "settings": {
         "devious_padlock": {
             "minimum_role_allowed_to_put_padlock": "Minimum role allowed to put padlock",
             "description": "The padlock is made in such a way that the wearer cannot remove it on their own. In the padlock settings you can add notes and configure access rights. By default these padlocks are disabled and cannot be used on you, but you can always change it :3"
-        },
-        "devious_padlock_profiles": {
-            "name": "Devious Padlock Profiles",
-            "profiles_empty": "No profiles yet."
         },
         "remorph": {
             "name": "Remorph",
@@ -80,15 +76,15 @@
             "guide": {
                 "about": {
                     "name": "About",
-                    "description": "<b>Remorph (Remote Morph)</b> allows you to remotely interact with and modify another player's appearance. Once connected, you can manage their appearance using the available actions and permissions configured by the target player."
+                    "description": "**Remorph (Remote Morph)** allows you to remotely interact with and modify another player's appearance. Once connected, you can manage their appearance using the available actions and permissions configured by the target player."
                 },
                 "connecting": {
                     "name": "Connecting",
-                    "description": "To connect to another player, use the <b>/connect</b> command in the chat and specify their name.<br/>If you have the required permissions, Remorph will establish a connection and load the target player's appearance."
+                    "description": "To connect to another player, use the **/connect** command in the chat and specify their name.\nIf you have the required permissions, Remorph will establish a connection and load the target player's appearance."
                 },
                 "editing": {
                     "name": "Editing",
-                    "description": "Once connected, you can interact with the player's appearance just as you would with your own.<br/>Any changes you make will be applied to target player automatically after you leave this screen."
+                    "description": "Once connected, you can interact with the player's appearance just as you would with your own.\nAny changes you make will be applied to target player automatically after you leave this screen."
                 }
             }
         },
@@ -106,22 +102,22 @@
                 "advanced": "Advanced",
                 "syncing": "Syncing"
             },
-            "protected_from_cheats": "Protected from cheats",
             "member_number_on_padlock": "Member number on padlock:",
-            "padlock_can_be_unlocked": "Padlock can be unlocked:",
             "enter_combination": "Enter combination:",
-            "password_placeholder": "Password",
-            "pin_placeholder": "PIN-Code",
+            "password": "Password",
+            "pin_code": "PIN-Code",
             "remove_padlock": "Remove Padlock",
-            "timer_expires_at": "<b>Timer expires at:</b>",
-            "combination": "<b>Combination</b>",
+            "timer_expires_at": "Timer expires at:",
             "type_label": "Type:",
-            "combination_placeholder": "Combination",
-            "unlock_time": "<b>Unlock Time</b>",
-            "time_placeholder": "Time",
-            "base_lock": "<b>Base Lock</b>",
+            "combination": "Combination",
+            "unlock_timer": "Unlock timer",
+            "not_set": "Not set",
+            "time": "Time",
+            "base_lock": "Base lock",
             "additional_unlock_methods": "In addition to the key, the padlock can be unlocked in other ways",
-            "base_lock_description": "The padlock's owner (original applicator) may set the base padlock used in BC. This can reduce the triggers resulting from other users' tampering. Non-Exclusive base locks disables 'Member Numbers' keyholders & forces 'Minimum Role' to at least match the base BC lock.",
+            "base_lock_description": "The padlock's owner (original applicator) may set the base padlock used in BC. This can reduce the triggers resulting from other users' tampering. Non-Exclusive base locks disables 'Member Numbers' keyholders and forces 'Minimum Role' to at least match the base BC lock.",
+            "combination_description": "Combination allows the padlock to be unlocked by entering a code instead of using a key. PIN-Code requires exactly six digits. Password accepts up to 25 letters, numbers, and the symbols !@#$%^&*.",
+            "unlock_timer_description": "When the timer expires, the padlock is automatically removed. Use the buttons to adjust the remaining time or reset the timer.\n**Online:** Counts down only while the wearer is online.\n**Real-time:** Counts down continuously, even while the wearer is offline.",
             "minimum_role": "Minimum role",
             "member_numbers": "Member numbers",
             "minimum_role_description": "The minimum role which will always have the key to the padlock. Must meet base lock minimum.",
@@ -132,14 +128,21 @@
             "zones_you_cant_sync": "Zones you can't sync with choosen profile due limits",
             "zones_to_sync": "Zones to sync with choosen profile",
             "zones_already_synced": "Zones already synced with choosen profile",
-            "profile_heading": "<b>Profile</b>",
+            "profile_heading": "Profile",
             "current_config": "Current Config",
             "current_config_description": "[This Padlock Settings]",
             "sync_padlocks": "Sync Padlocks",
             "sync_description": "Sync specified padlocks with specified profile",
-            "unlock_by_key_note": "<b>1.</b> By those who have the key to this padlock (Owner of padlock, those who fit the minimum role and those whose member numbers are on padlock)",
-            "unlock_by_timer_note": "<b>2.</b> When the timer expires (if it is set on padlock)",
-            "unlock_by_code_note": "<b>3.</b> When the correct code is entered (if padlock accepts codes)"
+            "added_at": "Added at:",
+            "online_wear_time": "Online wear time:",
+            "logs": "Logs",
+            "logs_empty": "No logs yet.",
+            "timer_type": "Timer type:",
+            "duration": "Duration",
+            "online": "Online",
+            "real_time": "Real-time",
+            "self_bondage": "Self bondage",
+            "self_bondage_warning": "Warning: This permanently enables Self Bondage for this padlock and then you'll need someone's help to unlock it."
         }
     }
 }

@@ -8,8 +8,8 @@ export type RemorphConnectResponseMessage =
         rejectReason?: undefined
     }
     | {
-        rejectReason: ConnectionRejectReason;
-    };
+        rejectReason: ConnectionRejectReason
+    }
 
 export class RemorphConnectResponseMessageDto {
     @ValidateIf((obj: RemorphConnectResponseMessageDto) => obj.rejectReason === undefined)

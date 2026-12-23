@@ -5,7 +5,7 @@ import { messagesManager } from "zois-core/messaging";
 import { toastsManager } from "zois-core/toasts";
 import { BaseModule, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
 import { importAppearance, serverAppearanceBundleToAppearance } from "zois-core/wardrobe";
-import { RemorphConnectResponseMessage, RemorphConnectResponseMessageDto } from "src/dtos/remorphConnectResponseMessageDto";
+import { RemorphConnectResponseMessage, RemorphConnectResponseMessageDto } from "dtos/remorphConnectResponseMessage";
 import { dialogsManager } from "zois-core/dialogs";
 import { logger } from "zois-core/logging";
 import { setPosition, setSize } from "zois-core/ui";

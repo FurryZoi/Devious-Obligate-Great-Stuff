@@ -1,7 +1,8 @@
 import { messagesManager } from "zois-core/messaging";
 import { HookPriority } from "zois-core/patching";
 import { AllowedActions, RemoteConnectMinimumRole } from "./remorph";
-import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock, DeviousPadlockSettings } from "./deviousPadlock";
+import { PutPadlockMinimumRole, KeyHolderMinimumRole, BasePadlock } from "./deviousPadlock";
+import type { DeviousPadlockSettings } from "./deviousPadlock";
 import { logger } from "zois-core/logging";
 import { BaseModule, ExposePolicy, LoadingStrategy, ModuleContext, ModuleLoadingStrategy } from "zois-core/modules";
 import { version } from "src/../package.json";
@@ -15,22 +16,6 @@ export type SavedItem = {
     property?: ItemPropertiesMinimized
 }
 
-export interface DeviousPadlockProfile {
-    name: string
-    baseLock?: BasePadlock
-    minimumRole?: KeyHolderMinimumRole
-    memberNumbers?: number[]
-    note?: string
-    preventCheatCommands?: boolean
-    // Legacy field kept for storage migration support.
-    blockedCommands?: string[]
-    unlockTime?: string
-    combination?: {
-        type: "pin-code" | "password"
-        value: string
-    }
-}
-
 export interface ModStorage {
     remoteControl?: {
         state?: boolean
@@ -41,12 +26,6 @@ export interface ModStorage {
     deviousPadlock?: {
         state?: boolean
         putMinimumRole?: PutPadlockMinimumRole
-        profiles?: DeviousPadlockProfile[]
-        synced?: (
-            Omit<DeviousPadlockSettings, "item" | "owner"> & {
-                groupNames: AssetGroupItemName[]
-            }
-        )[]
         itemGroups?: Partial<Record<AssetGroupItemName, DeviousPadlockSettings>>
     },
     version: string
@@ -54,40 +33,6 @@ export interface ModStorage {
 
 
 export let modStorage: ModStorage = { version };
-
-const VALID_MINIMUM_ROLES = new Set<number>(
-    Object.values(KeyHolderMinimumRole).filter((value): value is number => typeof value === "number")
-);
-
-function normalizeBasePadlock(value: unknown): BasePadlock | undefined {
-    if (typeof value !== "string") return undefined;
-    if ((Object.values(BasePadlock) as string[]).includes(value)) {
-        return value as BasePadlock;
-    }
-    const normalizedValue = value.toLowerCase();
-    if (normalizedValue.includes("owner")) return BasePadlock.OWNER;
-    if (normalizedValue.includes("lover")) return BasePadlock.LOVERS;
-    if (normalizedValue.includes("exclusive")) return BasePadlock.EXCLUSIVE;
-    return undefined;
-}
-
-function normalizeMinimumRole(baseLock: BasePadlock, value: unknown): KeyHolderMinimumRole {
-    const numericValue = typeof value === "number"
-        ? value
-        : typeof value === "string"
-            ? Number(value)
-            : undefined;
-    const currentMinimumRole = numericValue !== undefined && Number.isInteger(numericValue) && VALID_MINIMUM_ROLES.has(numericValue)
-        ? numericValue as KeyHolderMinimumRole
-        : undefined;
-
-    if (baseLock === BasePadlock.LOVERS) {
-        if (currentMinimumRole === KeyHolderMinimumRole.OWNER) return currentMinimumRole;
-        return KeyHolderMinimumRole.LOVER;
-    }
-    if (baseLock === BasePadlock.OWNER) return KeyHolderMinimumRole.OWNER;
-    return currentMinimumRole ?? KeyHolderMinimumRole.EVERYONE_EXCEPT_WEARER;
-}
 
 @LoadingStrategy(ModuleLoadingStrategy.AFTER_LOGIN)
 export class StorageModule extends BaseModule {

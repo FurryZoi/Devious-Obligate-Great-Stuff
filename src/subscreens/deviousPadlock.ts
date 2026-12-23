@@ -18,15 +18,7 @@ export class DeviousPadlockSubscreen extends BaseSubscreen {
         return getText("common.devious_padlock");
     }
 
-    public get buttonText(): string {
-        return getText("common.devious_padlock");
-    }
-
-    public get buttonIcon(): SVGElement {
-        return createElement(LockKeyhole);
-    }
-
-    public onLoad(): void {
+    protected onLoad(): void {
         this.createCheckbox({
             text: getText("common.enabled"),
             x: 100,

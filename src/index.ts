@@ -9,7 +9,6 @@ import { messagesManager } from "zois-core/messaging";
 import { version } from "../package.json";
 import { DeviousPadlockSubscreen } from "subscreens/deviousPadlock";
 import { MainSubscreen } from "subscreens/main";
-import { DeviousPadlockProfilesSubscreen } from "subscreens/deviousPadlockProfiles";
 import { RemorphSubscreen } from "subscreens/remorph";
 import { GITHUB_REPO_URL } from "./constants";
 import { logger } from "zois-core/logging";
@@ -28,7 +27,6 @@ bootstrap({
     fontFamily: CommonGetFontName(),
     subscreens: {
         DeviousPadlockSubscreen,
-        DeviousPadlockProfilesSubscreen,
         MainSubscreen,
         RemorphSubscreen
     },

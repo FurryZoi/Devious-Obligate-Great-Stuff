@@ -70,14 +70,6 @@ export class RemorphSubscreen extends BaseSubscreen {
         return getText("settings.remorph.name");
     }
 
-    public get buttonText(): string {
-        return getText("settings.remorph.name");
-    }
-
-    public get buttonIcon(): SVGElement {
-        return createElement(Radio);
-    }
-
     protected onLoad(): void {
         const settingsContainer = this.createFlexContainer({
             x: 100,

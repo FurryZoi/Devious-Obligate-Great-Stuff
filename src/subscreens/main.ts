@@ -4,8 +4,7 @@ import { RemorphSubscreen } from "./remorph";
 import { syncStorage } from "modules/storage";
 import { MOD_DATA } from "zois-core";
 import { StyleModule, TypeModule } from "zois-core/shard-modules";
-import { DeviousPadlockProfilesSubscreen } from "./deviousPadlockProfiles";
-import { Bug, Code2, createElement, Database, GitPullRequest, Languages, PenSquare } from "lucide";
+import { Bug, Code2, createElement, Database, GitPullRequest, Languages, LockKeyhole, PenSquare, Radio } from "lucide";
 import { getText } from "zois-core/localization";
 import { GITHUB_REPO_URL } from "src/constants";
 import { showChangelogModal } from "zois-core/changelogs";
@@ -18,6 +17,28 @@ interface SavedPreview {
     appearance: AppearanceBundle
     score: number
 }
+
+const navigationButtons: {
+    text: () => string
+    icon: SVGElement
+    navigateTo: new (...args: any[]) => BaseSubscreen;
+}[] = [
+        {
+            text: () => getText("common.devious_padlock"),
+            icon: createElement(LockKeyhole),
+            navigateTo: DeviousPadlockSubscreen
+        },
+        {
+            text: () => getText("settings.remorph.name"),
+            icon: createElement(Radio),
+            navigateTo: RemorphSubscreen
+        },
+        {
+            text: () => "Storage",
+            icon: createElement(Database),
+            navigateTo: StorageSubscreen
+        }
+    ];
 
 export class MainSubscreen extends BaseSubscreen {
     public get name(): string {
@@ -136,19 +157,15 @@ export class MainSubscreen extends BaseSubscreen {
     }
 
     protected onLoad(): void {
-        [
-            new DeviousPadlockSubscreen(),
-            new DeviousPadlockProfilesSubscreen(),
-            new RemorphSubscreen()
-        ].forEach((s, i) => {
+        navigationButtons.forEach((b, i) => {
             this.createButton({
-                text: s.buttonText,
+                text: b.text(),
                 x: 220,
                 y: 240 + i * 110,
                 width: 700,
                 padding: 2,
                 height: 90,
-                icon: s.buttonIcon,
+                icon: b.icon,
                 variant: "playful",
                 modules: {
                     text: [
@@ -159,23 +176,10 @@ export class MainSubscreen extends BaseSubscreen {
                     ]
                 },
                 onClick: () => {
-                    this.setSubscreen(s);
+                    this.setSubscreen(new b.navigateTo());
                 }
             });
         });
-
-        this.createButton({
-            x: 220,
-            y: 65,
-            anchor: "bottom-left",
-            width: 700,
-            padding: 2,
-            text: "Storage",
-            icon: createElement(Database),
-            onClick: () => {
-                this.setSubscreen(new StorageSubscreen());
-            }
-        })
 
         this.createCard({
             name: getText("common.version"),
