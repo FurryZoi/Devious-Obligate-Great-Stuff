@@ -3,7 +3,7 @@ import { modStorage, storageModule, syncStorage } from "modules/storage";
 import { remorphModule } from "modules/remorph";
 import { settingsModule } from "modules/settings";
 import { deviousPadlockModule } from "modules/deviousPadlock";
-import { isVersionNewer, bootstrap, waitFor, MOD_DATA } from "zois-core";
+import { isVersionNewer, bootstrap, waitFor, MOD_DATA, ModData } from "zois-core";
 import { toastsManager } from "zois-core/toasts";
 import { messagesManager } from "zois-core/messaging";
 import { version } from "../package.json";
@@ -15,6 +15,7 @@ import { logger } from "zois-core/logging";
 import { getText } from "zois-core/localization";
 import { showChangelogModal } from "zois-core/changelogs";
 import { Migrator_v3_0_0 } from "./migrators/migrator_v3_0_0";
+import changelog from "../changelog.json";
 
 let hasInitialized = false;
 
@@ -45,6 +46,9 @@ bootstrap({
             supported: ["en", "ru", "fr", "uk"]
         },
         translationsFolderPath: IS_DEV ? `http://localhost:8000/localization` : "https://furryzoi.github.io/Devious-Obligate-Great-Stuff/localization"
+    },
+    changelog: {
+        data: changelog as NonNullable<ModData["changelog"]>["data"]
     },
     onReady: initializeDOGS
 });
