@@ -47,20 +47,22 @@ export class MainSubscreen extends BaseSubscreen {
 
     public static canvasPreview: Character | null = null;
     private static previewLocalStorageKey: string | null = null;
+    private static readonly previewCharacterID = "DOGSMainSubscreenPreview";
 
     public static initCanvasPreview(): void {
         this.previewLocalStorageKey = "dogs_main_subscreen_preview_" + Player.MemberNumber.toString();
 
         const createPreview = (bundle: AppearanceBundle, drawExpressions = true): Character => {
-            const preview = CharacterCreate(
+            const preview = Character.find((c) => c.CharacterID === this.previewCharacterID) ?? CharacterCreate(
                 Player.AssetFamily,
                 CharacterType.NPC,
-                "DOGSMainSubscreenPreview"
+                this.previewCharacterID
             );
 
-            preview.Appearance = bundle
+            const itemsBundle = bundle
                 .map(item => ServerBundledItemToAppearanceItem(preview.AssetFamily, item))
                 .filter((item): item is Item => item !== null);
+            InventoryReplaceAppearance(preview, itemsBundle);
 
             if (drawExpressions) {
                 if (!InventoryGet(preview, "Emoticon")) {
