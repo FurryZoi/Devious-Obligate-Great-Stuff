@@ -967,7 +967,13 @@ export class DeviousPadlockModule extends BaseModule {
 		});
 
 		context.hookFunction("DialogExtendItem", HookPriority.ADD_BEHAVIOR, (args, next) => {
-			if (CurrentCharacter && CurrentCharacter.FocusGroup && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name)) {
+			const [Item, SourceItem] = args;
+			if (
+				CurrentCharacter &&
+				CurrentCharacter.FocusGroup &&
+				this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name) &&
+				Item.Asset.IsLock
+			) {
 				inspectDeviousPadlock();
 				return;
 			}
