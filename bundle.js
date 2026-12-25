@@ -10368,8 +10368,8 @@ if (typeof window.ImportBondageCollege !== "function") {
   }
   function getPlayer(value) {
     if (!value) return null;
-    return ChatRoomCharacter.find((Character) => {
-      return Character.MemberNumber == value || Character.Name.toLowerCase() === value || Character.Nickname?.toLowerCase() === value;
+    return ChatRoomCharacter.find((Character2) => {
+      return Character2.MemberNumber == value || Character2.Name.toLowerCase() === value || Character2.Nickname?.toLowerCase() === value;
     }) ?? null;
   }
   function getNickname(target) {
@@ -12669,7 +12669,7 @@ if (typeof window.ImportBondageCollege !== "function") {
   var messagesManager = new MessagesManager();
 
   // package.json
-  var version2 = "3.0.0";
+  var version2 = "3.0.1";
 
   // node_modules/.pnpm/zois-core@3.0.3/node_modules/zois-core/dist/migration.js
   var BaseMigrator = class {
@@ -19149,15 +19149,17 @@ if (typeof window.ImportBondageCollege !== "function") {
     }
     static canvasPreview = null;
     static previewLocalStorageKey = null;
+    static previewCharacterID = "DOGSMainSubscreenPreview";
     static initCanvasPreview() {
       this.previewLocalStorageKey = "dogs_main_subscreen_preview_" + Player.MemberNumber.toString();
       const createPreview = (bundle, drawExpressions = true) => {
-        const preview = CharacterCreate(
+        const preview = Character.find((c) => c.CharacterID === this.previewCharacterID) ?? CharacterCreate(
           Player.AssetFamily,
           CharacterType.NPC,
-          "DOGSMainSubscreenPreview"
+          this.previewCharacterID
         );
-        preview.Appearance = bundle.map((item) => ServerBundledItemToAppearanceItem(preview.AssetFamily, item)).filter((item) => item !== null);
+        const itemsBundle = bundle.map((item) => ServerBundledItemToAppearanceItem(preview.AssetFamily, item)).filter((item) => item !== null);
+        InventoryReplaceAppearance(preview, itemsBundle);
         if (drawExpressions) {
           if (!InventoryGet(preview, "Emoticon")) {
             InventoryWear(preview, "Emoticon", "Emoticon");
@@ -19415,7 +19417,10 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "b0355bf8d54fe25d3c63f24364d7ccfa98a43791",
           author: "Zoi",
           date: "2026-11-30T17:39:31Z",
-          tags: ["chore", "fix"],
+          tags: [
+            "chore",
+            "fix"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/b0355bf8d54fe25d3c63f24364d7ccfa98a43791"
         },
         {
@@ -19423,7 +19428,10 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "37e6e21f9dd5fee5cb550eaf162811a83fa12ab5",
           author: "Zoi",
           date: "2026-12-05T20:58:19Z",
-          tags: ["chore", "feature"],
+          tags: [
+            "chore",
+            "feature"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/37e6e21f9dd5fee5cb550eaf162811a83fa12ab5"
         },
         {
@@ -19431,7 +19439,9 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "173d78b7e9d4132cff0785e099454b80b58edf22",
           author: "Zoi",
           date: "2026-12-05T23:11:53Z",
-          tags: ["feature"],
+          tags: [
+            "feature"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/173d78b7e9d4132cff0785e099454b80b58edf22"
         },
         {
@@ -19439,7 +19449,9 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "37df47ec3b4473f58a52422ce147f72381d87788",
           author: "Zoi",
           date: "2026-12-06T12:29:45Z",
-          tags: ["chore"],
+          tags: [
+            "chore"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/37df47ec3b4473f58a52422ce147f72381d87788"
         },
         {
@@ -19447,7 +19459,9 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "4ee894265e58ec0e9a984998099712616f7e3d62",
           author: "Zoi",
           date: "2026-12-07T13:20:46Z",
-          tags: ["chore"],
+          tags: [
+            "chore"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/4ee894265e58ec0e9a984998099712616f7e3d62"
         },
         {
@@ -19455,7 +19469,10 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "19743149f3719a4893b2ae8e0eb1d8e92c6ed2f3",
           author: "Zoi",
           date: "2026-12-11T00:52:31Z",
-          tags: ["chore", "feature"],
+          tags: [
+            "chore",
+            "feature"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/19743149f3719a4893b2ae8e0eb1d8e92c6ed2f3"
         },
         {
@@ -19463,7 +19480,10 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "aba2153bf0ecd12464bfc4327316040f8be92c21",
           author: "Zoi",
           date: "2026-12-11T02:50:11Z",
-          tags: ["fix", "feature"],
+          tags: [
+            "fix",
+            "feature"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/aba2153bf0ecd12464bfc4327316040f8be92c21"
         },
         {
@@ -19471,7 +19491,10 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "c8a9e05c6ee8081036828f015d33a2d40d1addcc",
           author: "Zoi",
           date: "2026-12-23T20:16:54Z",
-          tags: ["chore", "feature"],
+          tags: [
+            "chore",
+            "feature"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/c8a9e05c6ee8081036828f015d33a2d40d1addcc"
         },
         {
@@ -19479,7 +19502,9 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "4ed655a2ff9edb40825f1ea4129d5e0964c1d79a",
           author: "Zoi",
           date: "2026-12-23T20:25:52Z",
-          tags: ["localization"],
+          tags: [
+            "localization"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/4ed655a2ff9edb40825f1ea4129d5e0964c1d79a"
         },
         {
@@ -19487,8 +19512,31 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "35a435833cac68ed6af36fdc04df01c7b38bde48",
           author: "Zoi",
           date: "2026-12-23T20:32:37Z",
-          tags: ["chore"],
+          tags: [
+            "chore"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/35a435833cac68ed6af36fdc04df01c7b38bde48"
+        }
+      ]
+    },
+    {
+      date: "2026-12-24T23:55:07.756Z",
+      version: "3.0.1",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fix character preview creating in main subscreen",
+          sha: "ae1fdc7913ae8019bc8cd5e6c0062f1a6bc1d72a",
+          author: "Zoi",
+          date: "2026-12-24T23:53:52Z",
+          tags: ["fix"],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ae1fdc7913ae8019bc8cd5e6c0062f1a6bc1d72a"
         }
       ]
     }
