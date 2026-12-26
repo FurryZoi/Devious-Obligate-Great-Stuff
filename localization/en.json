@@ -124,6 +124,7 @@
             "member_numbers_description": "Member numbers which will always have the key to the padlock. Disabled if base lock is not 'Exclusive'",
             "note_placeholder": "You can leave a note that other DOGS users can see",
             "prevent_cheat_commands": "Prevent cheat commands executing",
+            "hide_unlock_timer": "Hide unlock timer for wearer",
             "zones_you_can_sync": "Zones you can sync with choosen profile",
             "zones_you_cant_sync": "Zones you can't sync with choosen profile due limits",
             "zones_to_sync": "Zones to sync with choosen profile",

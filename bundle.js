@@ -12669,7 +12669,7 @@ if (typeof window.ImportBondageCollege !== "function") {
   var messagesManager = new MessagesManager();
 
   // package.json
-  var version2 = "3.0.1";
+  var version2 = "3.0.2";
 
   // node_modules/.pnpm/zois-core@3.0.3/node_modules/zois-core/dist/migration.js
   var BaseMigrator = class {
@@ -14886,7 +14886,7 @@ if (typeof window.ImportBondageCollege !== "function") {
       }
       const remainingSeconds = deviousPadlockModule.getPadlockUnlockTimerRemainingSeconds(state.targetCharacter, state.groupName);
       const timerType = timer.type === "online" ? "Online" : "Real-time";
-      this.unlockTimerElement.textContent = `${getText("settings.devious_padlock_editor.unlock_timer")}: ${timerType} \u2014 ${this.formatDuration(remainingSeconds)}`;
+      this.unlockTimerElement.textContent = `${getText("settings.devious_padlock_editor.unlock_timer")}: ${timerType} \u2014 ${!!state.padlockSettings.hideUnlockTimer && state.targetCharacter.IsPlayer() ? "?" : this.formatDuration(remainingSeconds)}`;
     }
     handleKeyDown(e) {
       if (this.pincodeCombinationInputs.length === 0) return;
@@ -15728,15 +15728,30 @@ if (typeof window.ImportBondageCollege !== "function") {
     }
     load() {
       const state = this.subscreen.state;
-      this.subscreen.createCheckbox({
-        text: getText("settings.devious_padlock_editor.prevent_cheat_commands"),
+      const settingsContainer = this.subscreen.createFlexContainer({
         x: 100,
         y: 200,
-        width: 800,
+        width: 1750,
+        height: 625,
+        direction: "column",
+        gap: 2
+      });
+      this.subscreen.createCheckbox({
+        text: getText("settings.devious_padlock_editor.prevent_cheat_commands"),
+        parent: settingsContainer,
         isChecked: !!(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands),
         isDisabled: () => !this.subscreen.canEdit(),
         onChange: () => {
           state.updatePayload.preventCheatCommands = !(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands);
+        }
+      });
+      this.subscreen.createCheckbox({
+        text: getText("settings.devious_padlock_editor.hide_unlock_timer"),
+        parent: settingsContainer,
+        isChecked: !!(state.updatePayload.hideUnlockTimer ?? state.padlockSettings.hideUnlockTimer),
+        isDisabled: () => !this.subscreen.canEdit(),
+        onChange: () => {
+          state.updatePayload.hideUnlockTimer = !(state.updatePayload.hideUnlockTimer ?? state.padlockSettings.hideUnlockTimer);
         }
       });
     }
@@ -16269,6 +16284,7 @@ if (typeof window.ImportBondageCollege !== "function") {
     note;
     preventCheatCommands;
     selfBondage;
+    hideUnlockTimer;
     unlockTimer;
     lockCombination;
     unlockCombination;
@@ -16298,6 +16314,10 @@ if (typeof window.ImportBondageCollege !== "function") {
     IsOptional(),
     IsBoolean()
   ], DeviousPadlockSettingsDto.prototype, "selfBondage", 2);
+  __decorateClass([
+    IsOptional(),
+    IsBoolean()
+  ], DeviousPadlockSettingsDto.prototype, "hideUnlockTimer", 2);
   __decorateClass([
     IsOptional(),
     ValidateWith((dto) => {
@@ -16529,6 +16549,7 @@ if (typeof window.ImportBondageCollege !== "function") {
     }
     if (settings.note !== void 0) data.note = settings.note;
     if (settings.preventCheatCommands !== void 0) data.preventCheatCommands = settings.preventCheatCommands;
+    if (settings.hideUnlockTimer !== void 0) data.hideUnlockTimer = settings.hideUnlockTimer;
     if (settings.selfBondage === true && currentPadlockSettings.owner === from.MemberNumber) data.selfBondage = true;
     const baseLock = data.baseLock ?? currentPadlockSettings.baseLock ?? "ExclusivePadlock" /* EXCLUSIVE */;
     if (data.baseLock !== void 0 || data.minimumRole !== void 0) {
@@ -16585,6 +16606,10 @@ if (typeof window.ImportBondageCollege !== "function") {
     if (payload.preventCheatCommands !== void 0) {
       settings.preventCheatCommands = payload.preventCheatCommands;
       diffs.add("prevent cheat commands option");
+    }
+    if (payload.hideUnlockTimer !== void 0) {
+      settings.hideUnlockTimer = payload.hideUnlockTimer;
+      diffs.add("hide unlock timer option");
     }
     if (payload.memberNumbers !== void 0) {
       settings.memberNumbers = payload.memberNumbers;
@@ -17053,7 +17078,8 @@ if (typeof window.ImportBondageCollege !== "function") {
         return next(args);
       });
       context.hookFunction("DialogExtendItem", HookPriority.ADD_BEHAVIOR, (args, next) => {
-        if (CurrentCharacter && CurrentCharacter.FocusGroup && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name)) {
+        const [Item, SourceItem] = args;
+        if (CurrentCharacter && CurrentCharacter.FocusGroup && this.hasPadlock(CurrentCharacter, CurrentCharacter.FocusGroup.Name) && Item.Asset.IsLock) {
           inspectDeviousPadlock();
           return;
         }
@@ -19402,6 +19428,950 @@ if (typeof window.ImportBondageCollege !== "function") {
   // changelog.json
   var changelog_default = [
     {
+      date: "2026-12-26T00:42:14.160Z",
+      version: "1.0.3",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fixing deploy action",
+          sha: "2d0ee70b4b5b73fa234ebcb4f8aea13f17267995",
+          author: "Zoi",
+          date: "2024-09-27T21:29:55Z",
+          tags: [
+            "fix",
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2d0ee70b4b5b73fa234ebcb4f8aea13f17267995"
+        },
+        {
+          message: "Fix Padlock icon",
+          sha: "fcb9c8e8634ac5050385f6d91ca88b036071c426",
+          author: "Zoi",
+          date: "2024-09-30T15:51:52Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/fcb9c8e8634ac5050385f6d91ca88b036071c426"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:45:41.692Z",
+      version: "1.0.4",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Small Improvement",
+          sha: "53903026dbab5419dff9311902dbd01a56bef7d2",
+          author: "Zoi",
+          date: "2024-09-30T22:02:06Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/53903026dbab5419dff9311902dbd01a56bef7d2"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:46:36.930Z",
+      version: "1.0.5",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fix access permissions",
+          sha: "40ce5f4dc8ef1407ceace7eff06cb7320c1fa7f2",
+          author: "Zoi",
+          date: "2024-10-18T21:17:08Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/40ce5f4dc8ef1407ceace7eff06cb7320c1fa7f2"
+        },
+        {
+          message: "Add callOriginal",
+          sha: "9c69de1b45a6699ebdadb3d4ae7b699d26da07f4",
+          author: "Zoi",
+          date: "2024-10-18T21:29:27Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/9c69de1b45a6699ebdadb3d4ae7b699d26da07f4"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:48:42.945Z",
+      version: "1.0.6",
+      contributors: [
+        {
+          name: "bananarama92",
+          avatar_url: "https://avatars.githubusercontent.com/u/105885570?v=4",
+          is_owner: false
+        }
+      ],
+      changes: [
+        {
+          message: "MAINT: Adapt to the R111 dialog mode rework\n\nXref https://gitgud.io/BondageProjects/Bondage-College/-/merge_requests/5278",
+          sha: "2258f2774c1e24189f7d4887588ac55492ce5f43",
+          author: "bananarama92",
+          date: "2024-12-02T13:46:07Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2258f2774c1e24189f7d4887588ac55492ce5f43"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:50:49.829Z",
+      version: "1.0.7",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "R111 Adapt",
+          sha: "8afe63e9935dc167846c95afc3d4ed310eb45992",
+          author: "Zoi",
+          date: "2024-12-16T18:15:07Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/8afe63e9935dc167846c95afc3d4ed310eb45992"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:51:53.849Z",
+      version: "1.0.8",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fixed cooldown",
+          sha: "6dd6357da9d9b675757751f643ba80f36b067adc",
+          author: "Zoi",
+          date: "2024-12-18T23:05:35Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/6dd6357da9d9b675757751f643ba80f36b067adc"
+        },
+        {
+          message: "Added validation to fix devious padlock items",
+          sha: "3bc66c76a8e293da2f3eb608c080ee90284231c6",
+          author: "Zoi",
+          date: "2024-12-18T23:41:15Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/3bc66c76a8e293da2f3eb608c080ee90284231c6"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:54:26.465Z",
+      version: "2.0.0",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fix TypeError",
+          sha: "4b48587c985d26f1cdeb4d545c84d21addee6427",
+          author: "Zoi",
+          date: "2025-01-31T05:48:52Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/4b48587c985d26f1cdeb4d545c84d21addee6427"
+        },
+        {
+          message: "Whitelist check fix",
+          sha: "969519ccf9466bf1432cc10707d3359b4b7abf40",
+          author: "Zoi",
+          date: "2025-02-04T20:43:40Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/969519ccf9466bf1432cc10707d3359b4b7abf40"
+        },
+        {
+          message: "Unlocked item's name fix",
+          sha: "2d5e622b37df52b29abfa976fe7e7a55b1e3cb85",
+          author: "Zoi",
+          date: "2025-02-04T20:53:40Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2d5e622b37df52b29abfa976fe7e7a55b1e3cb85"
+        },
+        {
+          message: "Fix devious padlocks spam",
+          sha: "b36cb4123b2eccb6272d9ec2d7d4dc1483e70905",
+          author: "Zoi",
+          date: "2025-03-24T20:33:45Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/b36cb4123b2eccb6272d9ec2d7d4dc1483e70905"
+        },
+        {
+          message: "Workflow fix",
+          sha: "806c663e9fa3104480326dc4dc7898079cb75b60",
+          author: "Zoi",
+          date: "2025-03-24T20:36:44Z",
+          tags: [
+            "fix",
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/806c663e9fa3104480326dc4dc7898079cb75b60"
+        },
+        {
+          message: "Update release-dogs.yml",
+          sha: "68aeef77d593c98fcc77f079d5acb2cc3e80cc5a",
+          author: "Zoi",
+          date: "2025-03-24T20:41:29Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/68aeef77d593c98fcc77f079d5acb2cc3e80cc5a"
+        },
+        {
+          message: "En's fix",
+          sha: "284e6469b7938ab909318a12bdf96258d34be024",
+          author: "Zoi",
+          date: "2025-04-17T08:43:18Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/284e6469b7938ab909318a12bdf96258d34be024"
+        },
+        {
+          message: "Adapt for R115",
+          sha: "5c90a991fd27451e693bee16c9f3b07bf81e9f4e",
+          author: "Zoi",
+          date: "2025-04-18T21:12:58Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/5c90a991fd27451e693bee16c9f3b07bf81e9f4e"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:57:33.061Z",
+      version: "2.0.1",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: 'Fix "Prev", "Next" icons',
+          sha: "47974251b5f63944c8c6a8e59889a29a5d7ec644",
+          author: "Zoi",
+          date: "2025-06-20T20:22:42Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/47974251b5f63944c8c6a8e59889a29a5d7ec644"
+        },
+        {
+          message: "Adapt combination input for mobile devices",
+          sha: "ddc27458ab903d62171d49fde49da7ee66dbd6ce",
+          author: "Zoi",
+          date: "2025-06-20T21:37:54Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ddc27458ab903d62171d49fde49da7ee66dbd6ce"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T00:58:53.472Z",
+      version: "2.0.2",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Add ValidationSanitizeLock",
+          sha: "564ffc8f920308512bb63a1ef1919eed78f00a84",
+          author: "Zoi",
+          date: "2025-06-29T09:39:06Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/564ffc8f920308512bb63a1ef1919eed78f00a84"
+        },
+        {
+          message: "Fix version flag not being sent to server",
+          sha: "1584c248e38668021a71c86d208e639743eb8ae8",
+          author: "Zoi",
+          date: "2025-07-04T15:34:58Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1584c248e38668021a71c86d208e639743eb8ae8"
+        },
+        {
+          message: "Add load timeout",
+          sha: "a4ce7cc40af4aafc65a4289fde30173b56db58b4",
+          author: "Zoi",
+          date: "2025-07-13T08:54:13Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a4ce7cc40af4aafc65a4289fde30173b56db58b4"
+        },
+        {
+          message: "Call ValidationSanitizeProperties when revalidate padlock",
+          sha: "557ed83397778a063135d17c5b622eb3504ff1bb",
+          author: "Zoi",
+          date: "2025-07-14T21:27:37Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/557ed83397778a063135d17c5b622eb3504ff1bb"
+        },
+        {
+          message: "Adapt R119",
+          sha: "021a3bed0e073db7da8e0b8c5dce7562ccb88d0b",
+          author: "Zoi",
+          date: "2025-08-20T21:07:17Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/021a3bed0e073db7da8e0b8c5dce7562ccb88d0b"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:03:11.861Z",
+      version: "2.0.3",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Update zois-core",
+          sha: "c0335a781e1ce5f71d087112f4ed26b9cf0da948",
+          author: "Zoi",
+          date: "2025-08-30T19:46:13Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/c0335a781e1ce5f71d087112f4ed26b9cf0da948"
+        },
+        {
+          message: "Fix toast icons shrinking in flexbox",
+          sha: "791ee7306c90641a0503efc1b16bdaa4a9a5eb9f",
+          author: "Zoi",
+          date: "2025-08-30T20:05:08Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/791ee7306c90641a0503efc1b16bdaa4a9a5eb9f"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:04:56.969Z",
+      version: "2.0.4",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Allow to remove devious padlock during cooldown",
+          sha: "e445f03d38a3b1aa216df5691a8c4282d8bf56f6",
+          author: "Zoi",
+          date: "2025-11-18T16:31:53Z",
+          tags: [
+            "feature"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/e445f03d38a3b1aa216df5691a8c4282d8bf56f6"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:09:31.240Z",
+      version: "2.1.0",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        },
+        {
+          name: "leralc",
+          avatar_url: "https://avatars.githubusercontent.com/u/175439463?v=4",
+          is_owner: false
+        },
+        {
+          name: "zorgjbe",
+          avatar_url: "https://avatars.githubusercontent.com/u/90790349?v=4",
+          is_owner: false
+        }
+      ],
+      changes: [
+        {
+          message: "Update zois-core package",
+          sha: "ad4d70f7ca1bdf73437c454641a41be0883460da",
+          author: "Zoi",
+          date: "2025-11-24T18:29:29Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ad4d70f7ca1bdf73437c454641a41be0883460da"
+        },
+        {
+          message: "Ensure unlock time is timezone-aware",
+          sha: "1262b694ab2e5e7c5a070081d533176706f9cb75",
+          author: "leralc",
+          date: "2026-01-02T10:08:49Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1262b694ab2e5e7c5a070081d533176706f9cb75"
+        },
+        {
+          message: "Update and fix all TS errors",
+          sha: "1dc62b15fedb36ed3b55b187288261f6a6d3b336",
+          author: "zorgjbe",
+          date: "2026-03-13T13:51:58Z",
+          tags: [
+            "fix",
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1dc62b15fedb36ed3b55b187288261f6a6d3b336"
+        },
+        {
+          message: "Full strict TS mode enabled",
+          sha: "d7fb024635a72b77a4d902e97da80c0ffbbb8b25",
+          author: "zorgjbe",
+          date: "2026-03-13T15:14:19Z",
+          tags: [
+            "fix",
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/d7fb024635a72b77a4d902e97da80c0ffbbb8b25"
+        },
+        {
+          message: "Temporary fix for zois-core until I update it",
+          sha: "08b9a025555f9b3a3526665c765dd33e09773d61",
+          author: "Zoi",
+          date: "2026-03-21T23:29:14Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/08b9a025555f9b3a3526665c765dd33e09773d61"
+        },
+        {
+          message: "Fix padlock preview icon",
+          sha: "1d00073ed3282144f95ebda862f480ff7a04707d",
+          author: "Zoi",
+          date: "2026-03-22T16:57:36Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1d00073ed3282144f95ebda862f480ff7a04707d"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:13:02.965Z",
+      version: "2.1.1",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Delete unused files",
+          sha: "56235ce0699cfdb73ee492624c0f774748d609b8",
+          author: "Zoi",
+          date: "2026-04-09T11:37:21Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/56235ce0699cfdb73ee492624c0f774748d609b8"
+        },
+        {
+          message: "Fix dialog lines",
+          sha: "34a6538265590851a00164fa16505c92fd100204",
+          author: "Zoi",
+          date: "2026-04-09T17:16:33Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/34a6538265590851a00164fa16505c92fd100204"
+        },
+        {
+          message: "Fix padlock settings subscreen exiting",
+          sha: "9a228cdb3ddc51426cca1737e50bd13c587ed58e",
+          author: "Zoi",
+          date: "2026-04-09T17:20:42Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/9a228cdb3ddc51426cca1737e50bd13c587ed58e"
+        },
+        {
+          message: "Fix padlock not returning back immediately after the item was removed",
+          sha: "6dd129ed0ab6ba209fce43f5f95fbcb29d0c238e",
+          author: "Zoi",
+          date: "2026-04-14T20:37:19Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/6dd129ed0ab6ba209fce43f5f95fbcb29d0c238e"
+        },
+        {
+          message: 'Fix "target.FocusGroup" TypeError',
+          sha: "1b2877fe6412125ab26e47eaecd005e74925c0bb",
+          author: "Zoi",
+          date: "2026-04-14T20:49:11Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1b2877fe6412125ab26e47eaecd005e74925c0bb"
+        },
+        {
+          message: "Add magic school tip",
+          sha: "b80837001c8458d275776cc679d9c26a972c8680",
+          author: "Zoi",
+          date: "2026-04-14T21:24:08Z",
+          tags: [
+            "feature"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/b80837001c8458d275776cc679d9c26a972c8680"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:17:36.234Z",
+      version: "2.2.0",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        },
+        {
+          name: "Stro0dle",
+          avatar_url: "https://avatars.githubusercontent.com/u/285838321?v=4",
+          is_owner: false
+        },
+        {
+          name: "zorgjbe",
+          avatar_url: "https://avatars.githubusercontent.com/u/90790349?v=4",
+          is_owner: false
+        }
+      ],
+      changes: [
+        {
+          message: 'Fix "CommandExecute" patch',
+          sha: "0501a978e2c9ec2193511ad634e3db31c508bec0",
+          author: "Zoi",
+          date: "2026-04-28T06:42:41Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/0501a978e2c9ec2193511ad634e3db31c508bec0"
+        },
+        {
+          message: "Fix error dogs loading",
+          sha: "ceae9c851d5d8ff9b0ef219ba29807acf01311ff",
+          author: "Stro0dle",
+          date: "2026-05-18T23:37:34Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ceae9c851d5d8ff9b0ef219ba29807acf01311ff"
+        },
+        {
+          message: "Fix some dogs errors with sync padlocks  including Owner/Lovers/Exclusive etc.. base locks and command-blocking behavior.",
+          sha: "a68a0b040f84aca2c6b1304e7466c1c227640210",
+          author: "Stro0dle",
+          date: "2026-05-20T03:14:26Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a68a0b040f84aca2c6b1304e7466c1c227640210"
+        },
+        {
+          message: "Move ValidateCustom into its own file\n\nThe one modification made is to make it generic over the kind of object\nbeing validated",
+          sha: "ed4aa9887325fd60bf36d020e6ea26a9d6ef8077",
+          author: "zorgjbe",
+          date: "2026-05-20T21:26:06Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ed4aa9887325fd60bf36d020e6ea26a9d6ef8077"
+        },
+        {
+          message: "Bump bc-stubs & lucide",
+          sha: "b161503b579f258fd09bbe2f8b7e99ce8ae062b9",
+          author: "zorgjbe",
+          date: "2026-05-20T21:27:06Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/b161503b579f258fd09bbe2f8b7e99ce8ae062b9"
+        },
+        {
+          message: "Fix a whole bunch of TS errors",
+          sha: "b689e29ff668150ddaf612b082c9fc95a7768092",
+          author: "zorgjbe",
+          date: "2026-05-20T21:27:38Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/b689e29ff668150ddaf612b082c9fc95a7768092"
+        },
+        {
+          message: "Fix the loading of the devious padlock",
+          sha: "a40fa2e02415279529470a9a8dfa1021120148da",
+          author: "zorgjbe",
+          date: "2026-05-20T22:21:20Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a40fa2e02415279529470a9a8dfa1021120148da"
+        },
+        {
+          message: "Switch to hooking into the locks draw hooks\n\nThere are no `InventoryItemMisc${lock}Draw` functions in BC, so this\ncauses an error to try and hook it.\n\nAlso, the lover lock is a copy of the owner lock, and uses the same\ndraw hook, so it can't be hooked either.",
+          sha: "c683fd6b25381aec31f4b15c9819cf86ebbc3829",
+          author: "zorgjbe",
+          date: "2026-05-20T22:23:30Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/c683fd6b25381aec31f4b15c9819cf86ebbc3829"
+        },
+        {
+          message: "WIP: the lock UI is broken for some reason, and ends up spamming the console\n\nIt's looking for the extended screen's `InventoryItemMiscDeviousPadlockLoad/Draw/Click` global functions,\nbut I couldn't wrap my head as to why those aren't anywhere, or why it\nseems to be an entire separate screen.",
+          sha: "bbdae6a9f08670465efacc2e293fc9e38c65992a",
+          author: "zorgjbe",
+          date: "2026-05-20T22:24:54Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/bbdae6a9f08670465efacc2e293fc9e38c65992a"
+        },
+        {
+          message: "Fix migration a little",
+          sha: "f1763b2b3a111aa76f5483b0311ddddb8c885b7e",
+          author: "Zoi",
+          date: "2026-06-10T21:06:18Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/f1763b2b3a111aa76f5483b0311ddddb8c885b7e"
+        },
+        {
+          message: 'Delete "console.log" call',
+          sha: "3740cc06ebea9d03fca3e62cd0d91af9d571ce09",
+          author: "Zoi",
+          date: "2026-06-10T21:13:05Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/3740cc06ebea9d03fca3e62cd0d91af9d571ce09"
+        },
+        {
+          message: "Fix Shiva's padlocks conflict",
+          sha: "bf788d38b7cc2dedba107f09140888fe8d7b6f76",
+          author: "Zoi",
+          date: "2026-06-12T19:03:38Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/bf788d38b7cc2dedba107f09140888fe8d7b6f76"
+        },
+        {
+          message: "Ensure Lock effect exists in property",
+          sha: "82b84e7246a656087d4f96136f5263c85df89340",
+          author: "Zoi",
+          date: "2026-07-23T10:22:02Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/82b84e7246a656087d4f96136f5263c85df89340"
+        },
+        {
+          message: "Update deps and migrate to zois-core v2",
+          sha: "a3dab12a97c48829da8f4f07a9c1b04576d28f75",
+          author: "Zoi",
+          date: "2026-07-27T17:10:12Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a3dab12a97c48829da8f4f07a9c1b04576d28f75"
+        },
+        {
+          message: "Prevent character from being transparent when connected remotely",
+          sha: "5e96c5704577849bf830ee022df88a10cb5e9f85",
+          author: "Zoi",
+          date: "2026-07-28T09:29:00Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/5e96c5704577849bf830ee022df88a10cb5e9f85"
+        },
+        {
+          message: "Add russian localization",
+          sha: "88de5ff2e6d30805abb4b6d807fafe5e36e6fa8a",
+          author: "Zoi",
+          date: "2026-08-01T10:37:52Z",
+          tags: [
+            "localization"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/88de5ff2e6d30805abb4b6d807fafe5e36e6fa8a"
+        },
+        {
+          message: "Add environment variables injection",
+          sha: "8601a5c0f97408e939d577fc57b0a69f949cb712",
+          author: "Zoi",
+          date: "2026-08-01T11:05:47Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/8601a5c0f97408e939d577fc57b0a69f949cb712"
+        },
+        {
+          message: "Update addon build script",
+          sha: "bc872587d8ceb4ec5743a0cd1eb1d63e9f377223",
+          author: "Zoi",
+          date: "2026-08-01T11:19:32Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/bc872587d8ceb4ec5743a0cd1eb1d63e9f377223"
+        },
+        {
+          message: "Switch to manual workflow trigger",
+          sha: "1115be8fbab3fc19f6a0252272bd930d1bc949f2",
+          author: "Zoi",
+          date: "2026-08-01T11:27:10Z",
+          tags: [
+            "chore"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1115be8fbab3fc19f6a0252272bd930d1bc949f2"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:22:32.430Z",
+      version: "2.2.1",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Fix checkbox rendering on Chromium and issues with scrolls",
+          sha: "d116b70662b31aaaa48e08446c22948840f12288",
+          author: "Zoi",
+          date: "2026-08-17T19:49:25Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/d116b70662b31aaaa48e08446c22948840f12288"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:23:26.522Z",
+      version: "2.2.2",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Delete global reset styles",
+          sha: "c9d429d05be0da4f2eed57f65ed0d67b2525df17",
+          author: "Zoi",
+          date: "2026-08-20T17:21:45Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/c9d429d05be0da4f2eed57f65ed0d67b2525df17"
+        },
+        {
+          message: "Delete changelog chat command",
+          sha: "52dae8504db6dc50b63065aea48191af1d2ca6a7",
+          author: "Zoi",
+          date: "2026-08-20T19:58:11Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/52dae8504db6dc50b63065aea48191af1d2ca6a7"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:25:13.120Z",
+      version: "2.2.3",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Refactor some code",
+          sha: "1f68928ace483bcb7de743df0b149946563d0c40",
+          author: "Zoi",
+          date: "2026-09-19T08:27:39Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/1f68928ace483bcb7de743df0b149946563d0c40"
+        },
+        {
+          message: "Ignore devious padlock properties when compress item properties",
+          sha: "2594ba7da94e6825a8bc649e3d58ba5f1ab6d749",
+          author: "Zoi",
+          date: "2026-09-19T10:05:53Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2594ba7da94e6825a8bc649e3d58ba5f1ab6d749"
+        },
+        {
+          message: "Adapt devious padlock to R132",
+          sha: "c4c6a11731b277ed94348b50e0bca391b7b8ff1f",
+          author: "Zoi",
+          date: "2026-09-19T10:59:01Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/c4c6a11731b277ed94348b50e0bca391b7b8ff1f"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:26:47.768Z",
+      version: "2.3.0",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Compare only safe certain item properties when check devious padlocks, Optimize updates to avoid forced disconnects, Many other fixes that cover all recent and long-standing issues with devious padlocks.",
+          sha: "7a40f71f5d4fda5a2c07f01f07de18d1930fc711",
+          author: "Zoi",
+          date: "2026-09-21T18:39:11Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/7a40f71f5d4fda5a2c07f01f07de18d1930fc711"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:27:11.056Z",
+      version: "2.3.1",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Adapt devious padlock to R133",
+          sha: "75ec005de298a93cc8a7eac60d3649b57e25e3f4",
+          author: "Zoi",
+          date: "2026-10-20T21:37:32Z",
+          tags: [
+            "fix"
+          ],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/75ec005de298a93cc8a7eac60d3649b57e25e3f4"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:28:01.743Z",
+      version: "2.3.2",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Disable padlock until I completely fix it",
+          sha: "000692af943c75a9b692dd61b127cab1ec35b069",
+          author: "Zoi",
+          date: "2026-10-28T09:33:47Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/000692af943c75a9b692dd61b127cab1ec35b069"
+        }
+      ]
+    },
+    {
       date: "2026-12-23T20:40:38.817Z",
       version: "3.0.0",
       contributors: [
@@ -19535,8 +20505,47 @@ if (typeof window.ImportBondageCollege !== "function") {
           sha: "ae1fdc7913ae8019bc8cd5e6c0062f1a6bc1d72a",
           author: "Zoi",
           date: "2026-12-24T23:53:52Z",
-          tags: ["fix"],
+          tags: [
+            "fix"
+          ],
           commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ae1fdc7913ae8019bc8cd5e6c0062f1a6bc1d72a"
+        }
+      ]
+    },
+    {
+      date: "2026-12-26T01:37:31.808Z",
+      version: "3.0.2",
+      contributors: [
+        {
+          name: "Zoi",
+          avatar_url: "https://avatars.githubusercontent.com/u/170041826?v=4",
+          is_owner: true
+        }
+      ],
+      changes: [
+        {
+          message: "Inspect padlock only when extending lock item",
+          sha: "0e277f9a9d6ebd6e3d17d25c0e04e44c9f845b15",
+          author: "Zoi",
+          date: "2026-12-25T23:33:57Z",
+          tags: ["fix"],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/0e277f9a9d6ebd6e3d17d25c0e04e44c9f845b15"
+        },
+        {
+          message: "Implement hiding unlock timer for wearer",
+          sha: "2eb950d70cc557b762d939d7e0ae67364f65bdd9",
+          author: "Zoi",
+          date: "2026-12-26T00:36:52Z",
+          tags: ["feature"],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2eb950d70cc557b762d939d7e0ae67364f65bdd9"
+        },
+        {
+          message: "Restore old changelog entries",
+          sha: "a024576d6ab2aa4fc63239bec6ebb3a8c02d5d2f",
+          author: "Zoi",
+          date: "2026-12-26T01:33:38Z",
+          tags: [],
+          commit_url: "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a024576d6ab2aa4fc63239bec6ebb3a8c02d5d2f"
         }
       ]
     }
