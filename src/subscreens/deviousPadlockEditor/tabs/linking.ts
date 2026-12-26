@@ -87,6 +87,9 @@ export class LinkingDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
         const replaceAppearance = ServerAppearanceBundle(state.targetCharacter.Appearance)
             .map((item) => ServerBundledItemToAppearanceItem(preview.AssetFamily, item))
             .filter((item): item is Item => item !== null);
+        for (const item of replaceAppearance) {
+            if (item.Property) ValidationDeleteLock(item.Property, false);
+        }
         InventoryReplaceAppearance(preview, replaceAppearance);
         CharacterRefresh(preview, false, false);
         return preview;

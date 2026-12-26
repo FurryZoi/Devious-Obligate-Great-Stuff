@@ -62,6 +62,9 @@ export class MainSubscreen extends BaseSubscreen {
             const itemsBundle = bundle
                 .map(item => ServerBundledItemToAppearanceItem(preview.AssetFamily, item))
                 .filter((item): item is Item => item !== null);
+            for (const item of itemsBundle) {
+                if (item.Property) ValidationDeleteLock(item.Property, false);
+            }
             InventoryReplaceAppearance(preview, itemsBundle);
 
             if (drawExpressions) {
