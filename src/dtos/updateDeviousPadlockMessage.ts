@@ -40,6 +40,10 @@ export class DeviousPadlockSettingsDto implements DeviousPadlockUpdatePayload {
     selfBondage?: boolean;
 
     @IsOptional()
+    @IsBoolean()
+    hideUnlockTimer?: boolean;
+
+    @IsOptional()
     @ValidateWith((dto) => {
         if (dto.unlockTimer === null) return true;
         return (

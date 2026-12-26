@@ -60,6 +60,7 @@ export interface DeviousPadlockUpdatePayload {
 	note?: RootDeviousPadlockSettings["note"]
 	preventCheatCommands?: RootDeviousPadlockSettings["preventCheatCommands"]
 	selfBondage?: RootDeviousPadlockSettings["selfBondage"]
+	hideUnlockTimer?: RootDeviousPadlockSettings["hideUnlockTimer"]
 	unlockTimer?: {
 		type: "online" | "real-time"
 		duration: number
@@ -140,6 +141,7 @@ export interface RootDeviousPadlockSettings extends BaseDeviousPadlockSettings {
 	memberNumbers?: number[]
 	note?: string
 	preventCheatCommands?: boolean
+	hideUnlockTimer?: boolean
 	unlockTimer?: UnlockTimer
 	combination?: {
 		type: "pin-code" | "password"
@@ -341,6 +343,7 @@ export async function validatePadlockSettingsUpdate(from: Character, settings: D
 	}
 	if (settings.note !== undefined) data.note = settings.note;
 	if (settings.preventCheatCommands !== undefined) data.preventCheatCommands = settings.preventCheatCommands;
+	if (settings.hideUnlockTimer !== undefined) data.hideUnlockTimer = settings.hideUnlockTimer;
 	if (settings.selfBondage === true && currentPadlockSettings.owner === from.MemberNumber) data.selfBondage = true;
 	const baseLock = data.baseLock ?? currentPadlockSettings.baseLock ?? BasePadlock.EXCLUSIVE;
 	if (data.baseLock !== undefined || data.minimumRole !== undefined) {
@@ -402,6 +405,10 @@ export async function changePadlockSettings(
 	if (payload.preventCheatCommands !== undefined) {
 		settings.preventCheatCommands = payload.preventCheatCommands;
 		diffs.add("prevent cheat commands option");
+	}
+	if (payload.hideUnlockTimer !== undefined) {
+		settings.hideUnlockTimer = payload.hideUnlockTimer;
+		diffs.add("hide unlock timer option");
 	}
 	if (payload.memberNumbers !== undefined) {
 		settings.memberNumbers = payload.memberNumbers;

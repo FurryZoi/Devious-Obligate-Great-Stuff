@@ -8,15 +8,33 @@ export class AdvancedDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab
 
     public load(): void {
         const state = this.subscreen.state;
-        this.subscreen.createCheckbox({
-            text: getText("settings.devious_padlock_editor.prevent_cheat_commands"),
+
+        const settingsContainer = this.subscreen.createFlexContainer({
             x: 100,
             y: 200,
-            width: 800,
+            width: 1750,
+            height: 625,
+            direction: "column",
+            gap: 2
+        });
+
+        this.subscreen.createCheckbox({
+            text: getText("settings.devious_padlock_editor.prevent_cheat_commands"),
+            parent: settingsContainer,
             isChecked: !!(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands),
             isDisabled: () => !this.subscreen.canEdit(),
             onChange: () => {
                 state.updatePayload.preventCheatCommands = !(state.updatePayload.preventCheatCommands ?? state.padlockSettings.preventCheatCommands);
+            }
+        });
+
+        this.subscreen.createCheckbox({
+            text: getText("settings.devious_padlock_editor.hide_unlock_timer"),
+            parent: settingsContainer,
+            isChecked: !!(state.updatePayload.hideUnlockTimer ?? state.padlockSettings.hideUnlockTimer),
+            isDisabled: () => !this.subscreen.canEdit(),
+            onChange: () => {
+                state.updatePayload.hideUnlockTimer = !(state.updatePayload.hideUnlockTimer ?? state.padlockSettings.hideUnlockTimer);
             }
         });
     }

@@ -52,7 +52,7 @@ export class GeneralDeviousPadlockEditorTab extends BaseDeviousPadlockEditorTab 
 
         const remainingSeconds = deviousPadlockModule.getPadlockUnlockTimerRemainingSeconds(state.targetCharacter, state.groupName);
         const timerType = timer.type === "online" ? "Online" : "Real-time";
-        this.unlockTimerElement.textContent = `${getText("settings.devious_padlock_editor.unlock_timer")}: ${timerType} — ${this.formatDuration(remainingSeconds)}`;
+        this.unlockTimerElement.textContent = `${getText("settings.devious_padlock_editor.unlock_timer")}: ${timerType} — ${(!!state.padlockSettings.hideUnlockTimer && state.targetCharacter.IsPlayer()) ? "?" : this.formatDuration(remainingSeconds)}`;
     }
 
     private handleKeyDown(e: KeyboardEvent): void {
