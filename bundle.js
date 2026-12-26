@@ -15804,6 +15804,9 @@ if (typeof window.ImportBondageCollege !== "function") {
       const state = this.subscreen.state;
       const preview = CharacterCreate(state.targetCharacter.AssetFamily, CharacterType.NPC, name);
       const replaceAppearance = ServerAppearanceBundle(state.targetCharacter.Appearance).map((item) => ServerBundledItemToAppearanceItem(preview.AssetFamily, item)).filter((item) => item !== null);
+      for (const item of replaceAppearance) {
+        if (item.Property) ValidationDeleteLock(item.Property, false);
+      }
       InventoryReplaceAppearance(preview, replaceAppearance);
       CharacterRefresh(preview, false, false);
       return preview;
@@ -19185,6 +19188,9 @@ if (typeof window.ImportBondageCollege !== "function") {
           this.previewCharacterID
         );
         const itemsBundle = bundle.map((item) => ServerBundledItemToAppearanceItem(preview.AssetFamily, item)).filter((item) => item !== null);
+        for (const item of itemsBundle) {
+          if (item.Property) ValidationDeleteLock(item.Property, false);
+        }
         InventoryReplaceAppearance(preview, itemsBundle);
         if (drawExpressions) {
           if (!InventoryGet(preview, "Emoticon")) {
