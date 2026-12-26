@@ -1083,5 +1083,42 @@
         "commit_url": "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/ae1fdc7913ae8019bc8cd5e6c0062f1a6bc1d72a"
       }
     ]
+  },
+  {
+    "date": "2026-12-26T01:37:31.808Z",
+    "version": "3.0.2",
+    "contributors": [
+      {
+        "name": "Zoi",
+        "avatar_url": "https://avatars.githubusercontent.com/u/170041826?v=4",
+        "is_owner": true
+      }
+    ],
+    "changes": [
+      {
+        "message": "Inspect padlock only when extending lock item",
+        "sha": "0e277f9a9d6ebd6e3d17d25c0e04e44c9f845b15",
+        "author": "Zoi",
+        "date": "2026-12-25T23:33:57Z",
+        "tags": ["fix"],
+        "commit_url": "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/0e277f9a9d6ebd6e3d17d25c0e04e44c9f845b15"
+      },
+      {
+        "message": "Implement hiding unlock timer for wearer",
+        "sha": "2eb950d70cc557b762d939d7e0ae67364f65bdd9",
+        "author": "Zoi",
+        "date": "2026-12-26T00:36:52Z",
+        "tags": ["feature"],
+        "commit_url": "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/2eb950d70cc557b762d939d7e0ae67364f65bdd9"
+      },
+      {
+        "message": "Restore old changelog entries",
+        "sha": "a024576d6ab2aa4fc63239bec6ebb3a8c02d5d2f",
+        "author": "Zoi",
+        "date": "2026-12-26T01:33:38Z",
+        "tags": [],
+        "commit_url": "https://github.com/FurryZoi/Devious-Obligate-Great-Stuff/commit/a024576d6ab2aa4fc63239bec6ebb3a8c02d5d2f"
+      }
+    ]
   }
 ]
